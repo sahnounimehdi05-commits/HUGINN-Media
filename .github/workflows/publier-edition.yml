@@ -1,0 +1,25 @@
+# Filet de publication pour la tâche planifiée HUGINN.
+# La tâche pousse chaque édition sur une branche claude/edition-AAAA-MM-JJ ;
+# ce workflow la fusionne dans main (Netlify republie alors le site), puis supprime la branche.
+name: Publier une édition
+on:
+  push:
+    branches: ["claude/edition-*"]
+permissions:
+  contents: write
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Fusionner dans main
+        run: |
+          git config user.name "huginn-bot"
+          git config user.email "huginn-bot@users.noreply.github.com"
+          git fetch origin "${GITHUB_REF_NAME}"
+          git merge --no-edit "origin/${GITHUB_REF_NAME}"
+          git push origin main
+          git push origin --delete "${GITHUB_REF_NAME}"
