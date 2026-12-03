@@ -498,26 +498,35 @@ def draw_bar_chart(c, ytop, ch):
     n = len(bars)
     total_h = n * (bh + gap)
     xmax, step = ch["xmax"], ch["step"]
+    xmin = ch.get("xmin", 0)
+    span = xmax - xmin
     # grille
     c.setStrokeColor(LIGHT); c.setLineWidth(0.4)
-    v = 0
+    v = xmin
     while v <= xmax + 1e-9:
-        xx = x0 + xw * v / xmax
+        xx = x0 + xw * (v - xmin) / span
         c.line(xx, y + 2, xx, y - total_h)
         c.setFont("Spectral-Regular", 6); c.setFillColor(GREY)
-        lab = "0" if v == 0 else ("+" + f"{v:.0f}" + NB + "%")
+        lab = "0" if abs(v) < 1e-9 else (("+" if v > 0 else "−") + f"{abs(v):.0f}" + NB + "%")
         c.drawCentredString(xx, y - total_h - 9, lab)
         v += step
     for i, (lab, val, col) in enumerate(bars):
         yy = y - (i + 1) * (bh + gap) + gap / 2
+        xz = x0 + xw * (0 - xmin) / span
         c.setFillColor(INK); c.setFont("Spectral-Regular", 7.4)
-        c.drawRightString(x0 - 6, yy + 2.6, fr(lab, False))
+        c.drawRightString(M + lab_w, yy + 2.6, fr(lab, False))
         c.setFillColor(col)
-        c.rect(x0, yy, xw * max(val, 0) / xmax, bh, stroke=0, fill=1)
+        xe = xz + xw * val / span
+        c.rect(min(xz, xe), yy, abs(xe - xz), bh, stroke=0, fill=1)
         c.setFillColor(INK); c.setFont("Spectral-SemiBold", 7)
-        c.drawString(x0 + xw * max(val, 0) / xmax + 4, yy + 2.6, fr(f"+{val:.1f} %".replace(".", ",")))
+        txt = fr(("+" if val >= 0 else "−") + f"{abs(val):.1f} %".replace(".", ","))
+        if val >= 0:
+            c.drawString(xe + 4, yy + 2.6, txt)
+        else:
+            c.drawRightString(xe - 4, yy + 2.6, txt)
     c.setStrokeColor(INK); c.setLineWidth(0.7)
-    c.line(x0, y + 2, x0, y - total_h)
+    xz = x0 + xw * (0 - xmin) / span
+    c.line(xz, y + 2, xz, y - total_h)
     return y - total_h - 16
 
 
