@@ -97,6 +97,13 @@ def main():
     else:
         s = s.replace('<div class="grid">\n', '<div class="grid">\n   ' + card + '\n', 1)
 
+    # Cartes rangées de la plus récente à la plus ancienne (utile pour une édition publiée en retard).
+    g0 = s.index('<div class="grid">\n') + len('<div class="grid">\n')
+    g1 = s.index('</div>', g0)
+    cards = re.findall(r'<article class="card">.*?</article>', s[g0:g1], re.S)
+    cards.sort(key=lambda c: re.search(r'HUGINN_DAILY_BRIEF_(\d{4}-\d{2}-\d{2})\.pdf', c).group(1), reverse=True)
+    s = s[:g0] + "".join("   " + c + "\n" for c in cards) + "\n  " + s[g1:]
+
     # Liste des éditions présentes (dans la grille) pour les chiffres clés.
     eds = sorted(set(re.findall(r'<a class="cv" href="editions/HUGINN_DAILY_BRIEF_(\d{4}-\d{2}-\d{2})\.pdf"', s)))
     latest = dt.date.fromisoformat(eds[-1])
