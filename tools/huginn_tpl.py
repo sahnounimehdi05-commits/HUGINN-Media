@@ -536,9 +536,10 @@ def sources_page(doc, rubric, title, dek, groups, footer_note):
     """groups : [(titre de rubrique, [(num, texte_html)])] répartis sur deux colonnes."""
     flows = []
     for gt, items in groups:
-        flows.append(P(gt, "src_h"))
-        for num, txt in items:
-            flows.append(P(f"<b>[{num}]</b> {txt}", "src", spaceAfter=2.2))
+        head = P(gt, "src_h")
+        for k, (num, txt) in enumerate(items):
+            para = P(f"<b>[{num}]</b> {txt}", "src", spaceAfter=2.2)
+            flows.append(HeadGroup(head, para) if k == 0 else para)
     std_page(doc, rubric, [
         ("full", [P("Sources et références", "kicker"), P(title, "title"), Spacer(0, 2), P(dek, "dek")]),
         ("cols", flows, 14),
