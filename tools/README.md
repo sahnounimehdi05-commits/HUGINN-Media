@@ -1,6 +1,6 @@
 # Outils de fabrication du HUGINN Daily Brief
 
-Ce dossier n'est pas publié (Netlify ne publie que `site/`). Il contient tout ce qu'il faut
+Ce dossier n'est pas publié (seul `site/` est publié). Il contient tout ce qu'il faut
 pour produire une édition sans dépendre d'un autre espace de stockage.
 
 - `huginn_tpl.py` : gabarit reportlab (couverture, pages à deux colonnes, tableaux,

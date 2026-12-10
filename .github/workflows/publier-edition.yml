@@ -1,6 +1,6 @@
 # Filet de publication pour la tâche planifiée HUGINN.
 # La tâche pousse chaque édition sur une branche claude/edition-AAAA-MM-JJ ;
-# ce workflow la fusionne dans main (Netlify republie alors le site), puis supprime la branche.
+# ce workflow la fusionne dans main, supprime la branche, puis republie le site sur GitHub Pages.
 name: Publier une édition
 on:
   push:
@@ -23,3 +23,10 @@ jobs:
           git merge --no-edit "origin/${GITHUB_REF_NAME}"
           git push origin main
           git push origin --delete "${GITHUB_REF_NAME}"
+  deploy:
+    needs: merge
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-pages.yml
