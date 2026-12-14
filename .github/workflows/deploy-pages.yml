@@ -1,5 +1,5 @@
 # Publie le dossier site/ sur GitHub Pages
-# (https://sahnounimehdi05-commits.github.io/huginn-media/).
+# (https://sahnounimehdi05-commits.github.io/HUGINN-Media/).
 # Se lance à chaque push sur main, à la main (onglet Actions),
 # ou depuis « Publier une édition » après la fusion d'une édition.
 name: Déployer le site
