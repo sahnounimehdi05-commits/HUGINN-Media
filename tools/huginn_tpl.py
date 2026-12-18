@@ -507,7 +507,7 @@ def draw_bar_chart(c, ytop, ch):
         xx = x0 + xw * (v - xmin) / span
         c.line(xx, y + 2, xx, y - total_h)
         c.setFont("Spectral-Regular", 6); c.setFillColor(GREY)
-        lab = "0" if abs(v) < 1e-9 else (("+" if v > 0 else "−") + f"{abs(v):.0f}" + NB + "%")
+        lab = "0" if abs(v) < 1e-9 else ((("+" if v > 0 else "−") if ch.get("signed", True) else "") + f"{abs(v):.0f}" + NB + "%")
         c.drawCentredString(xx, y - total_h - 9, lab)
         v += step
     for i, (lab, val, col) in enumerate(bars):
@@ -519,7 +519,8 @@ def draw_bar_chart(c, ytop, ch):
         xe = xz + xw * val / span
         c.rect(min(xz, xe), yy, abs(xe - xz), bh, stroke=0, fill=1)
         c.setFillColor(INK); c.setFont("Spectral-SemiBold", 7)
-        txt = fr(("+" if val >= 0 else "−") + f"{abs(val):.1f} %".replace(".", ","))
+        _d = ch.get("decimals", 1); _sg = ch.get("signed", True)
+        txt = fr((("+" if val >= 0 else "−") if _sg else "") + f"{abs(val):.{_d}f} %".replace(".", ","))
         if val >= 0:
             c.drawString(xe + 4, yy + 2.6, txt)
         else:
