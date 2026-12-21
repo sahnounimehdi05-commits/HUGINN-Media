@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIFE OS — aperçu du design system</title>
+<!-- Aperçu uniquement : dans l'application, les polices seront auto-hébergées. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,100&family=Figtree:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --bg:#F6F1E7;--surface:#FCFAF5;--sunken:#EEE7DA;--line:#E2D8C6;
+    --ink:#3B3129;--ink-soft:#75685A;--sage:#5A6E50;--sage-mid:#8A9B7E;--sage-soft:#DDE4D5;
+    --clay:#9A5240;--honey:#86693F;
+    --serif:"Fraunces",Georgia,serif;--sans:"Figtree",system-ui,sans-serif;
+  }
+  [data-theme=soir]{--bg:#23211D;--surface:#2B2924;--sunken:#33302A;--line:#3D3932;--ink:#ECE5D8;--ink-soft:#ADA393;--sage:#A3B596;--sage-mid:#7F906F;--sage-soft:#38402F;--clay:#D99A86;--honey:#D2B27C}
+  *{box-sizing:border-box;margin:0}
+  body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);transition:background .24s,color .24s}
+  .wrap{max-width:1040px;margin:0 auto;padding:48px 24px 96px}
+  h1,h2,h3{font-family:var(--serif);font-variation-settings:"SOFT" 100;font-weight:400;line-height:1.15}
+  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+  .rule{height:1px;background:var(--line);margin:48px 0}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer}
+  .btn{border-radius:999px;padding:10px 18px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+  .btn.primary{background:var(--sage);border-color:var(--sage);color:var(--surface)}
+  .btn:focus-visible,.check:focus-visible{outline:2px solid var(--sage);outline-offset:3px}
+  /* Palette */
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px;margin-top:20px}
+  .sw{font-size:13px;color:var(--ink-soft)}
+  .sw i{display:block;height:64px;border-radius:14px;border:1px solid var(--line);margin-bottom:8px}
+  .sw b{display:block;color:var(--ink);font-weight:500}
+  /* Mock */
+  .mock{display:grid;grid-template-columns:1.4fr 1fr;gap:56px;margin-top:28px}
+  @media(max-width:760px){.mock{grid-template-columns:1fr;gap:40px}}
+  .greet h2{font-size:40px;margin:6px 0 10px}
+  .day{display:flex;align-items:center;gap:16px;color:var(--ink-soft)}
+  .ring{--p:.66;width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--sage) calc(var(--p)*360deg),var(--sunken) 0);display:grid;place-items:center}
+  .ring::after{content:"";width:36px;height:36px;border-radius:50%;background:var(--bg)}
+  section h3{font-size:22px;margin:40px 0 14px}
+  .habit{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .habit:last-child{border-bottom:0}
+  .check{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--sage-mid);background:transparent;display:grid;place-items:center;transition:background .18s,transform .18s;flex:none}
+  .check svg{opacity:0;transform:scale(.6);transition:.18s}
+  .check[aria-pressed=true]{background:var(--sage);border-color:var(--sage);transform:scale(1.04)}
+  .check[aria-pressed=true] svg{opacity:1;transform:scale(1)}
+  .habit .meta{font-size:13px;color:var(--ink-soft)}
+  .habit .t{flex:1}
+  .done .t span:first-child{color:var(--ink-soft)}
+  .task{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+  .box{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--sage-mid);margin-top:3px;flex:none}
+  .prio{font-size:12px;color:var(--honey);border:1px solid currentColor;border-radius:999px;padding:1px 8px;margin-left:6px}
+  .event{display:flex;gap:16px;padding:8px 0;font-size:15px}
+  .event time{font-variant-numeric:tabular-nums;color:var(--ink-soft);width:48px}
+  .week{display:flex;justify-content:space-between;margin-top:8px}
+  .week div{text-align:center;font-size:13px;color:var(--ink-soft)}
+  .week span{display:block;width:34px;height:34px;line-height:34px;border-radius:50%;margin-top:6px;color:var(--ink)}
+  .week .today span{background:var(--sage-soft);color:var(--sage);font-weight:600}
+  .goal{padding:10px 0}
+  .bar{height:6px;border-radius:999px;background:var(--sunken);margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--sage-mid);border-radius:inherit}
+  .journal{margin-top:40px;padding:24px;border-radius:22px;background:var(--surface);border:1px solid var(--line)}
+  .journal p{font-family:var(--serif);font-size:19px;color:var(--ink-soft);font-style:italic;margin:8px 0 16px}
+  .type p{margin-top:10px}
+  .plants{display:flex;gap:28px;align-items:flex-end;margin-top:20px;flex-wrap:wrap}
+  .plants figure{text-align:center;font-size:12px;color:var(--ink-soft)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><div class="eyebrow">LIFE OS · aperçu du design system</div><h1 style="font-size:32px;margin-top:6px">Un carnet calme pour tes journées</h1></div>
+    <button class="btn" id="theme" aria-label="Changer de thème">Thème soirée</button>
+  </div>
+
+  <!-- Maquette de la page Aujourd'hui (contenu d'illustration, pas des données réelles) -->
+  <div class="mock">
+    <div>
+      <div class="greet">
+        <div class="eyebrow">Lundi 21 décembre</div>
+        <h2>Bonjour, belle journée à toi.</h2>
+        <div class="day"><div class="ring" aria-hidden="true"></div><span>4 habitudes sur 6 · 1 priorité faite sur 2</span></div>
+      </div>
+      <section>
+        <h3>Habitudes</h3>
+        <div id="habits"></div>
+      </section>
+      <section>
+        <h3>Tâches</h3>
+        <div class="task"><span class="box"></span><div>Préparer le bilan de fin d'année<span class="prio">Priorité</span></div></div>
+        <div class="task"><span class="box"></span><div>Appeler le garage</div></div>
+        <div class="task"><span class="box"></span><div style="color:var(--ink-soft)">Commander les livres · <small>reporté d'hier</small></div></div>
+      </section>
+    </div>
+    <aside>
+      <section>
+        <h3 style="margin-top:8px">Cette semaine</h3>
+        <div class="week">
+          <div class="today">L<span>21</span></div><div>M<span>22</span></div><div>M<span>23</span></div><div>J<span>24</span></div><div>V<span>25</span></div><div>S<span>26</span></div><div>D<span>27</span></div>
+        </div>
+      </section>
+      <section>
+        <h3>À venir</h3>
+        <div class="event"><time>14:00</time>Rendez-vous dentiste</div>
+        <div class="event"><time>19:30</time>Dîner chez Léa</div>
+      </section>
+      <section>
+        <h3>Objectifs en cours</h3>
+        <div class="goal">Courir 10 km<div class="meta" style="font-size:13px;color:var(--ink-soft)">6,5 km sur 10 · mars</div><div class="bar"><i style="width:65%"></i></div></div>
+        <div class="goal">Lire 12 livres<div class="meta" style="font-size:13px;color:var(--ink-soft)">étape 3 sur 4</div><div class="bar"><i style="width:75%"></i></div></div>
+      </section>
+      <div class="journal">
+        <div class="eyebrow">Journal</div>
+        <p>Qu'est-ce qui compte le plus aujourd'hui&nbsp;?</p>
+        <button class="btn primary">Écrire</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="rule"></div>
+  <div class="eyebrow">Palette</div>
+  <div class="swatches" id="sw"></div>
+
+  <div class="rule"></div>
+  <div class="eyebrow">Typographie</div>
+  <div class="type">
+    <h2 style="font-size:40px;margin-top:12px">Fraunces — titres doux et éditoriaux</h2>
+    <p style="font-size:17px">Figtree — texte et interface. Lisible, rond, chaleureux, même en petite taille : 13 · 15 · 17 · 20.</p>
+    <p style="font-family:var(--serif);font-size:19px;max-width:640px">Journal — « Ce matin, la lumière était basse et dorée. J'ai marché sans téléphone et j'ai remarqué que… »</p>
+  </div>
+
+  <div class="rule"></div>
+  <div class="eyebrow">Plante d'habitude · 5 stades selon le total cumulé (ne régresse jamais)</div>
+  <div class="plants" id="plants"></div>
+</div>
+<script>
+  const habits=[["Marcher 30 min","Santé · tous les jours",1],["Lire","20 pages · 12 / 20",0],["Boire de l'eau","8 verres · 6 / 8",0],["Méditer","3× / semaine · 2 cette semaine",1]];
+  const tick='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="color:var(--surface)"><path d="M5 12l5 5 9-10"/></svg>';
+  document.getElementById('habits').innerHTML=habits.map(([t,m,d])=>`<div class="habit ${d?'done':''}"><button class="check" aria-pressed="${!!d}" aria-label="${t}">${tick}</button><div class="t"><span>${t}</span><div class="meta">${m}</div></div></div>`).join('');
+  document.querySelectorAll('.check').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);b.closest('.habit').classList.toggle('done',v)});
+  const sw=[["Crème","--bg","#F6F1E7"],["Blanc cassé","--surface","#FCFAF5"],["Beige","--sunken","#EEE7DA"],["Filet","--line","#E2D8C6"],["Brun encre","--ink","#3B3129"],["Brun doux","--ink-soft","#75685A"],["Sauge","--sage","#5A6E50"],["Sauge moyen","--sage-mid","#8A9B7E"],["Sauge pâle","--sage-soft","#DDE4D5"],["Terre cuite","--clay","#9A5240"],["Miel","--honey","#86693F"]];
+  document.getElementById('sw').innerHTML=sw.map(([n,v,h])=>`<div class="sw"><i style="background:var(${v})"></i><b>${n}</b>${h} (thème jour)</div>`).join('');
+  const stage=s=>{let p='<path d="M40 92 V'+(92-s*12)+'" stroke="var(--sage)" stroke-width="2.5" stroke-linecap="round"/>';for(let i=0;i<s;i++){const y=86-i*12,d=i%2?-1:1;p+=`<path d="M40 ${y} q ${d*14} -4 ${d*18} -14 q ${-d*14} 2 ${-d*18} 14z" fill="var(--sage-mid)"/>`}if(s>=5)p+='<circle cx="40" cy="'+(88-s*12)+'" r="5" fill="var(--honey)"/>';return `<svg width="80" height="110" viewBox="0 0 80 110" aria-hidden="true"><ellipse cx="40" cy="96" rx="22" ry="5" fill="var(--sunken)"/>${p}</svg>`};
+  document.getElementById('plants').innerHTML=["Graine","Pousse","Jeune plant","Plante","En fleur"].map((n,i)=>`<figure>${stage(i+1)}<figcaption>${n}</figcaption></figure>`).join('');
+  const tb=document.getElementById('theme');tb.onclick=()=>{const s=document.documentElement.dataset.theme==='soir';document.documentElement.dataset.theme=s?'':'soir';tb.textContent=s?'Thème soirée':'Thème jour'};
+</script>
+</body>
+</html>
