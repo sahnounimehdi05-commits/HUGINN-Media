@@ -1,8 +1,8 @@
 # LIFE OS — Dossier de conception
 
-> **Version 2**, 21 décembre 2026. Révision après la revue de ChatGPT (`coordination/INBOX.md`).
+> **Version 3**, 21 décembre 2026. Révision après la **seconde** revue de ChatGPT (`coordination/INBOX.md`).
 > **Statut : proposition à valider.** Aucune ligne de code applicatif n'a été écrite.
-> Les points revus sont marqués **[v2]**. Le journal des changements se trouve à la fin (§12).
+> Les points revus en v2 sont marqués **[v2]**, ceux revus en v3 **[v3]**. Le journal des changements se trouve à la fin (§13).
 
 ---
 
@@ -12,9 +12,9 @@
 |---|---|
 | Faisable à 0 € ? | **Oui.** Tout tourne dans le navigateur, avec un hébergement statique gratuit et aucune API payante. |
 | Stack | **Vite + React + TypeScript + Tailwind v4 + composants Radix/shadcn retravaillés + Dexie (IndexedDB) + Zod + date-fns + PWA.** Next.js et Recharts sont écartés du MVP (§2). |
-| Plus gros risque | **La perte de données.** **[v2]** Le stockage du navigateur n'est jamais une sauvegarde. Seule une copie *hors du navigateur* (fichier exporté) protège. L'installation PWA et le stockage persistant réduisent le risque d'effacement, sans le supprimer (§5). |
+| Plus gros risque | **La perte de données.** **[v2]** Le stockage du navigateur n'est jamais une sauvegarde. Seule une copie *hors du navigateur* protège. **[v3]** Un fichier généré n'est pas une copie conservée : l'app distingue « fichier généré » et « sauvegarde confirmée » (§5). |
 | Plus grosse limite | Pas de synchronisation entre appareils dans le MVP. Le modèle de données y est préparé (§4). |
-| Arbitrages de périmètre | Dashboard et Today fusionnés en « Aujourd'hui ». **[v2] Santé minimale ajoutée au MVP.** Projects et Insights après le MVP. Pas de notifications. Jardin d'habitudes en version simple. |
+| Arbitrages de périmètre | Dashboard et Today fusionnés en « Aujourd'hui ». **[v2] Santé minimale ajoutée au MVP.** **[v3] Préparation du DCG couverte dans le MVP** avec les objectifs, les étapes, les tâches et le calendrier, plus une petite extension « étape d'examen » (§7.3). Projects et Insights après le MVP. Pas de notifications. Jardin d'habitudes en version simple. |
 | IA | « Préparer pour Claude » : un texte à copier-coller, sans API ni coût. Une API optionnelle avec la clé de l'utilisateur viendra plus tard. **Aucune communication en temps réel** (§8). |
 
 ---
@@ -140,6 +140,7 @@ Les deux **singletons** `Settings` et `Meta` ont un `id` fixe (`"settings"`, `"m
 Types de valeurs :
 - `LocalDate` = `"AAAA-MM-JJ"` (validé, date réelle).
 - `WallTime` = `"HH:mm"`.
+- **[v3]** `Instant` = horodatage ISO 8601 UTC (`"2027-01-10T06:00:00.000Z"`). C'est un point unique dans le temps, sans aucune ambiguïté. Il est utilisé dès qu'une **durée** doit être calculée (sommeil).
 - Les nombres sont finis (`Number.isFinite`).
 - Les textes sont nettoyés des espaces en début et en fin, avec des longueurs maximales définies dans les schémas.
 
@@ -163,11 +164,11 @@ HabitLog        habitId, date: LocalDate, value: number ≥ 0, status:'done'|'sk
 Task            title, notes?, status:'todo'|'done'|'cancelled', priority:'high'|'normal'|'low',
                 plannedDate?: LocalDate, dueDate?: LocalDate,
                 timeBlock?: { start: WallTime, durationMin: 5..1440 },   // exige plannedDate
-                areaId?, goalId?, projectId?, milestoneId?, completedAt?, order,
+                areaId?, goalId?, milestoneId?, completedAt?, order,      // [v3] projectId retiré (§4.5)
                 checklist?: { id, text, done }[]
 Event           title, notes?, location?, date: LocalDate, allDay: boolean,
                 start?: WallTime, end?: WallTime, endDate?: LocalDate, timeZone: string (IANA),
-                areaId?, goalId?, projectId?, recurrence: null    // réservé
+                areaId?, goalId?, milestoneId?, recurrence: null  // [v3] projectId retiré, milestoneId ajouté ; validations §6.4
 
 // ── Objectifs ───────────────────────────────────────────
 Goal            title, why?, horizon:'short'|'medium'|'long',
@@ -176,15 +177,21 @@ Goal            title, why?, horizon:'short'|'medium'|'long',
                 progressMode:'milestones'|'metric'|'manual',
                 metric?: { unit, baseline, target, source:'checkins'|'weight', decimals:0..2 },
                 closedAt?, closingNote?
-Milestone       goalId, title, dueDate?, doneAt?, order
+Milestone       goalId, title, dueDate?, doneAt?, order,
+                kind: 'step' | 'exam',                         // [v3] 'exam' = étape validée par une épreuve (ex. une UE du DCG)
+                attempts?: ExamAttempt[]                       // [v3] seulement si kind = 'exam'
+ExamAttempt     { id, session: string, date?: LocalDate,      // [v3] inclus DANS la Milestone (pas une table)
+                  outcome: 'planned'|'passed'|'failed'|'absent', score?: number, scoreMax?: number, note? }
 GoalCheckin     goalId, date: LocalDate, value: number, note?   // mesures (mode metric) ou % (mode manual)
 GoalRevision    goalId, date: LocalDate, field:'baseline'|'target'|'unit'|'progressMode',
                 from, to, reason?                                 // trace des changements (§4.4)
 
 // ── Santé (MVP minimal) ─────────────────────────────────
 Measurement     kind:'weight', date: LocalDate, value (kg, 20..400), note?
-SleepLog        date: LocalDate (= date du réveil), bedtime: LocalDateTime, wakeTime: LocalDateTime,
-                timeZone, durationMin (calculée et stockée), quality?: 1..5, note?
+SleepLog        bedtimeAt: Instant, wakeAt: Instant, timeZone: string (IANA),   // [v3] instants réels, non ambigus
+                date: LocalDate (= date civile du réveil dans timeZone, dérivée),
+                durationMin (dérivée de wakeAt − bedtimeAt, recalculée à chaque modification),
+                quality?: 1..5, note?
 ActivitySession date: LocalDate, type: string (liste personnalisable), durationMin: 1..1440,
                 effort?: 1..5, distanceKm?, note?
 HealthNote      date: LocalDate, text, tags: string[]     // observations, alimentation en texte libre
@@ -201,27 +208,40 @@ WeeklyReview    weekStart: LocalDate (1er jour de la semaine), status:'draft'|'d
                 wins, challenges, lessons, adjustments: string,
                 nextPriorities: { text, taskId? }[], completedAt?
 
-// ── Après MVP (schéma réservé, pas d'écran) ─────────────
-Project         title, description, status, priority, startDate?, dueDate?, areaId?, goalId?, notes
+// ── Après MVP : PAS de table ni de champ dans le MVP [v3] ─
+// Project (title, description, status, priority, dates, areaId?, goalId?, notes) sera ajouté par une
+// migration, avec Task.projectId et Event.projectId, quand le module existera (§4.5).
 
 // ── Système ─────────────────────────────────────────────
 Settings        displayName?, weekStartsOn: 1|7, dayStartHour: 0..6, theme, backupReminderDays,
-                autoBackup: { enabled, lastRunAt?, lastError? }, lastExportAt?, changesSinceExport
+                backup: {                                            // [v3] voir §5.2
+                  lastExportGeneratedAt?: Instant,                   // fichier produit et relu, PAS une preuve de conservation
+                  lastBackupConfirmedAt?: Instant,                   // copie externe confirmée
+                  confirmedVia?: 'user' | 'auto-folder',
+                  changesSinceConfirmed: number,
+                  auto: { enabled, status: 'unsupported'|'off'|'ok'|'needs-permission'|'error',
+                          folderName?, lastSuccessAt?, lastError? } }
 Meta            schemaVersion, deviceId, installedAt
 ```
 
-`LocalDateTime` = `"AAAA-MM-JJTHH:mm"`, interprété dans le `timeZone` de l'enregistrement.
+**[v3]** Le type `LocalDateTime` de la v2 est supprimé. Une heure murale seule (`date` + `WallTime` + `timeZone`) ne désigne pas toujours un instant unique (§6.4). Elle reste utilisée pour les **événements**, qui sont des repères d'agenda. Pour les **durées**, on stocke des `Instant`.
 
-### 4.3 Clés uniques et index
+### 4.3 Clés uniques, index et suppression douce **[v3 — précisé]**
 
-| Entité | Unicité | Mise en œuvre |
-|---|---|---|
-| `HabitLog` | `[habitId + date]` | **Index unique Dexie**. Décocher ne supprime pas la ligne : elle reçoit `deletedAt`. Recocher **réutilise la même ligne**. Une ligne existe donc au plus une fois par habitude et par jour, même avec les suppressions douces. |
-| `WeeklyReview` | `weekStart` | Index unique, même principe de réutilisation. |
-| `Measurement` (poids) | `[kind + date]` | Index unique. Une seconde saisie le même jour **remplace** la valeur, après confirmation. |
-| `SleepLog` | `date` | Index unique (une nuit par date de réveil). |
-| `Area` | `name` (sans casse, parmi les éléments non supprimés) | Vérifié par le dépôt dans la transaction d'écriture. |
-| Autres | aucune | Index non uniques sur `date`, `plannedDate`, `dueDate`, `goalId`, `habitId`, `deletedAt`, `updatedAt`. |
+**Principe.** Un index unique IndexedDB/Dexie s'applique à **toutes** les lignes, y compris celles qui ont un `deletedAt`. On ne peut donc jamais créer une seconde ligne avec la même clé, même si la première est en corbeille. Le dépôt **réutilise** alors la ligne existante, selon les règles ci-dessous. Seule une **purge** libère la clé.
+
+| Entité | Clé unique | Saisie alors qu'une ligne **active** existe | Saisie alors que la ligne est **en corbeille** | Après purge |
+|---|---|---|---|---|
+| `HabitLog` | `[habitId + date]` | Cocher/décocher **bascule la même ligne**. Décocher pose `deletedAt` (sans `deletionId`), ce qui **n'apparaît pas** dans la corbeille. Recocher remet `deletedAt = null` et écrase `value`, `status` et `note`. | Impossible depuis l'interface : un HabitLog n'est en corbeille qu'avec son habitude, qui n'est alors plus affichée. Restaurer l'habitude restaure ses lignes (même `deletionId`). | — (purgé avec l'habitude) |
+| `Measurement` (poids) | `[kind + date]` | L'app demande un choix : **« Remplacer 82,4 kg par 82,1 kg ? »** ou Annuler. Remplacer écrase `value` et `note` dans la **même ligne** (même `id`). **L'ancienne valeur est perdue** : elle est affichée dans la confirmation, et une annulation reste possible 10 s, en mémoire seulement. | L'app demande : **« Une mesure de ce jour est dans la corbeille (82,4 kg) : la restaurer, ou la remplacer par 81 kg ? »** *Restaurer* : restauration normale. *Remplacer* : même ligne, nouvelle valeur, `deletedAt = null`, et elle **disparaît de la corbeille**. L'ancienne valeur est perdue, ce qui est annoncé. | Nouvelle ligne, nouvel `id`. |
+| `SleepLog` | `date` (date de réveil) | Même règle que le poids (« Remplacer la nuit du 10/01 ? »). | Même règle que le poids. | Nouvelle ligne. |
+| `WeeklyReview` | `weekStart` | Il n'y a jamais de deuxième bilan : on **rouvre** le bilan existant (brouillon, ou bilan clos que l'on peut modifier explicitement). | « Le bilan de cette semaine est dans la corbeille : le restaurer, ou recommencer à zéro ? » *Recommencer* réutilise la ligne : champs remis à vide, instantané supprimé, sortie de corbeille. **Le contenu supprimé est perdu**, ce qui demande une confirmation explicite. | Nouvelle ligne. |
+| `Area` | `name` (sans casse, parmi les éléments **non supprimés**) | Refus : « Ce domaine existe déjà ». | Proposition de restaurer le domaine en corbeille. Sinon, autre nom. | — |
+| Autres | aucune | — | — | — |
+
+Index non uniques : `date`, `plannedDate`, `dueDate`, `goalId`, `milestoneId`, `habitId`, `deletedAt`, `updatedAt`.
+
+Ces règles sont exécutées par une **simulation** en mémoire (§11.2, groupe « unicité »). Le comportement réel de Dexie sera vérifié par des tests sur IndexedDB (`fake-indexeddb`) à l'étape 1.
 
 ### 4.4 Progression des objectifs **[v2]**
 
@@ -263,12 +283,15 @@ display = borné entre 0 et 1
 
 Ces règles sont vérifiées par `docs/verifications/conception-checks.mjs` (§11).
 
-### 4.5 Références
+### 4.5 Références **[v3 — complété]**
 
-| Type | Exemples | Règle à l'écriture | Si la cible est en corbeille | Si la cible est purgée |
-|---|---|---|---|---|
-| **Composition** (l'enfant appartient au parent) | HabitLog→Habit · Milestone/GoalCheckin/GoalRevision→Goal | Le parent doit exister et ne pas être supprimé. | L'enfant part en corbeille **avec** le parent, avec le même `deletionId`. | Purge en cascade. |
-| **Association** (lien facultatif) | Task/Habit/Event→Goal, →Area · Task→Milestone · JournalEntry.goalIds | La cible doit exister et ne pas être supprimée. | Le lien est **conservé**, mais masqué à l'écran (« sans objectif »). Il réapparaît si la cible est restaurée. | Le lien est mis à `null` (ou retiré du tableau). |
+| Type | Lien | Règle à l'écriture | Cible en corbeille | Cible restaurée | Cible purgée |
+|---|---|---|---|---|---|
+| **Composition** | HabitLog→Habit · Milestone→Goal · GoalCheckin→Goal · GoalRevision→Goal | Le parent doit exister et être actif. | L'enfant part en corbeille **avec** le parent (même `deletionId`). | Les enfants portant ce `deletionId` sont restaurés. | Purge en cascade. |
+| **Association** | Habit→Goal · Habit→Area · Task→Goal · Task→Area · **Task→Milestone** · Event→Goal · Event→Area · **Event→Milestone** · Goal→Area · JournalEntry.goalIds[] | La cible doit exister et être active. Pour une Milestone, il faut aussi que **son objectif** soit actif. | Le lien est **conservé** mais masqué (« sans objectif », « sans étape »). | Le lien réapparaît. | `null`, ou retrait du tableau. |
+| Inline | `ExamAttempt` dans Milestone · `checklist` dans Task · `prompts` dans JournalEntry | Validés avec leur enregistrement parent. | Suivent leur parent (même ligne). | idem | idem |
+
+**[v3] `Task → Project` : retiré du MVP.** `Task.projectId` et `Event.projectId` **n'existent pas** dans le schéma v1. Un champ qui pointe vers une table inexistante créerait des références invérifiables. Ils seront ajoutés par une migration, avec la table `Project` et les règles d'association ci-dessus, quand le module existera. Un import contenant `projectId` est **refusé** en v1, car le champ est inconnu du schéma strict.
 
 ### 4.6 Suppression, restauration, purge
 
@@ -300,6 +323,53 @@ Ces règles sont vérifiées par `docs/verifications/conception-checks.mjs` (§1
 
 ---
 
+### 4.8 Fréquences d'habitudes, périodes, régularité et série **[v3 — nouveau]**
+
+**Vocabulaire.**
+- Une *période* est un jour (fréquences `daily` et `weekdays`), une semaine (`perWeek`, qui commence selon `weekStartsOn`) ou un mois civil (`perMonth`).
+- Un *segment* est la partie d'une période couverte à la fois par une `ScheduleVersion` et par la vie de l'habitude (entre `startDate` et l'archivage).
+
+**Jour réussi.** Un jour est réussi s'il porte un `HabitLog` actif avec `status = 'done'` et :
+- pour une cible oui/non : sans autre condition ;
+- pour une cible en quantité : `value ≥ amount`. En dessous, le jour est **partiel** : affiché comme tel, mais non réussi.
+
+**Jour « off ».** Un `HabitLog` avec `status = 'skipped'` marque un jour **neutre** : il n'est ni attendu, ni manqué.
+
+**Cible d'un segment.**
+- `daily` : chaque jour est un segment de cible 1. Un jour off a une cible de 0.
+- `weekdays` : seuls les jours listés sont des segments, de cible 1 (0 s'ils sont off). Un jour non listé mais réussi compte dans le **total** et n'influence ni la régularité ni la série.
+- `perWeek` / `perMonth` (X fois) : `cible = min(jours disponibles, arrondi(X × jours disponibles ÷ jours de la période))`.
+  - Les *jours disponibles* sont ceux du segment qui ne sont pas off.
+  - L'arrondi se fait au plus proche, les demis vers le haut.
+  - Le nombre de réussites compte tous les jours réussis du segment.
+
+**Périodes incomplètes.** La même formule s'applique à une habitude créée en cours de semaine, archivée en cours de mois, ou dont la fréquence change en cours de période :
+
+| Exemple (vérifié, §11.2) | Cible |
+|---|---|
+| 3×/semaine, créée un jeudi (4 jours restants) | arrondi(3 × 4/7 = 1,71) = **2** |
+| 3×/semaine, 1 jour off | arrondi(3 × 6/7 = 2,57) = **3** |
+| 3×/semaine, 4 jours off | arrondi(3 × 3/7 = 1,29) = **1** |
+| 3×/semaine, semaine entière off | **0** : la période est neutre |
+| 10×/mois, créée le 15/02/2027 (14 jours sur 28) | arrondi(10 × 14/28) = **5** |
+| Passage de 3×/semaine à « tous les jours » un mercredi | lundi-mardi : arrondi(3 × 2/7 = 0,86) = **1** ; puis 1 par jour |
+
+**Changement de fréquence.**
+- Une nouvelle `ScheduleVersion` prend effet à sa date `from`. Par défaut c'est aujourd'hui, mais elle peut être choisie, y compris dans le passé, après confirmation.
+- Les périodes **antérieures** gardent leur ancienne règle.
+- La période à cheval est découpée en segments, comme ci-dessus.
+- Le bilan hebdomadaire lit les segments de la semaine : il reflète donc exactement le changement.
+
+**Période en cours.** Elle n'est ni réussie ni manquée tant qu'elle n'est pas terminée. Elle compte dans la régularité et dans la série **seulement si elle est déjà réussie**. Exemple : aujourd'hui pas encore coché, c'est « en attente », pas un échec.
+
+**Indicateurs.**
+- **Régularité sur 30 jours** = Σ min(réussites, cible) ÷ Σ cible, sur les segments comptés qui se terminent dans les 30 derniers jours. S'il n'y a aucune cible, l'indicateur vaut `null` (« pas encore de données »), jamais 0 %.
+- **Série** = nombre de segments réussis consécutifs, en partant du plus récent :
+  - les segments neutres (cible 0) sont ignorés : ils ne cassent pas la série et ne l'augmentent pas ;
+  - un segment terminé et manqué arrête la série.
+- **Meilleure série** et **total cumulé** des jours réussis : **ils ne diminuent jamais** quand on manque un jour.
+- **Présentation :** la régularité et le total sont mis en avant. La série est secondaire, pour ne pas punir un jour manqué. Une série « avec joker » pourra venir après le MVP.
+
 ## 5. Sauvegardes et protection des données **[v2 — refondu]**
 
 ### 5.1 Trois choses différentes, à ne jamais confondre
@@ -310,26 +380,53 @@ Ces règles sont vérifiées par `docs/verifications/conception-checks.mjs` (§1
 | **Installation PWA** | Sur Safari/iOS, une app installée sur l'écran d'accueil échappe à la règle d'effacement après 7 jours sans visite. Ailleurs, elle aide le navigateur à accorder le stockage persistant. | **Ce n'est pas une sauvegarde.** Désinstaller l'app supprime ses données. |
 | **Sauvegarde** = un fichier **hors du navigateur** | C'est la **seule** protection réelle contre la perte. | — |
 
-L'interface ne dira jamais « vos données sont protégées » parce que l'app est installée. Elle dira : **« Dernière sauvegarde : il y a 3 jours · 42 modifications depuis »**.
+L'interface ne dira jamais « vos données sont protégées » parce que l'app est installée.
 
-### 5.2 Ce qui est prévu
+**[v3] Générer un fichier n'est pas encore le conserver.** Après un export, l'app sait que le fichier a été **produit et relu**. Elle ne sait pas si l'utilisateur l'a enregistré : sur iOS, la feuille de partage ne dit pas où le fichier est allé. L'app affiche donc deux informations distinctes :
+- **« Dernière sauvegarde confirmée : il y a 3 jours (par toi) »**, ou « (dossier "LifeOS-backups") » pour la sauvegarde automatique ;
+- **« Dernier fichier généré : aujourd'hui 10:04 »**, accompagné de « Modifications depuis la dernière sauvegarde confirmée : 42 ».
 
-1. **Export manuel**, toujours disponible, sur tous les navigateurs.
-   - Il produit un fichier `life-os-AAAA-MM-JJ-HHmm.json`.
-   - Sur iOS, il passe par le **menu de partage** (Web Share API avec fichier) quand c'est possible, sinon par un téléchargement. Ces deux chemins sont à tester sur iPhone réel (§9.4).
-   - **Vérification après export :** le fichier produit est relu, son empreinte recalculée, puis il est validé. Si cela échoue, l'app l'annonce, et `lastExportAt` **n'est pas** mis à jour.
-2. **Rappel de sauvegarde :**
-   - Un bandeau discret apparaît si `lastExportAt` dépasse N jours (7 par défaut, réglable) **et** qu'il y a eu des modifications depuis.
+**Données locales non chiffrées.** Local-first ne veut pas dire chiffré. Les données sont lisibles par quiconque accède au profil du navigateur ou à l'appareil déverrouillé. Le fichier d'export est en clair lui aussi. C'est un choix assumé pour le MVP, indiqué dans Réglages.
+
+### 5.2 Ce qui est prévu **[v3 — réécrit]**
+
+1. **Export manuel**, toujours disponible.
+   - Il produit `life-os-AAAA-MM-JJ-HHmm.json`, via le menu de partage sur iOS (Web Share API avec fichier) si c'est possible, sinon par téléchargement.
+   - **Vérification après génération :** le contenu produit est relu, son empreinte recalculée, puis il est validé. En cas d'échec, l'app l'annonce, et `lastExportGeneratedAt` **n'est pas** mis à jour.
+   - Le succès met à jour **uniquement** `lastExportGeneratedAt`.
+2. **Confirmation de conservation.** Juste après l'export, l'app demande : **« As-tu bien enregistré le fichier (Fichiers, disque, cloud) ? »**
+   - *Oui, il est enregistré* : `lastBackupConfirmedAt` est mis à jour, `confirmedVia = 'user'`, et le compteur de modifications revient à 0.
+   - *Pas encore* : rien n'est confirmé.
+
+   La question ne revient pas avant le prochain export. C'est une **déclaration** de l'utilisateur, pas une preuve, et le libellé dit « confirmée par toi ».
+3. **Rappel :**
+   - Il se fonde sur **`lastBackupConfirmedAt`**, jamais sur le fichier généré.
+   - Un bandeau discret apparaît si la dernière sauvegarde confirmée date de plus de N jours (7 par défaut) **et** qu'il y a eu des modifications depuis, ou s'il n'y en a jamais eu.
    - Il ne bloque jamais l'utilisation et se masque pour 24 h.
-3. **Sauvegarde automatique dans un dossier**, **uniquement si le navigateur le permet** :
-   - Elle repose sur l'API File System Access, détectée à l'exécution. Aujourd'hui cela concerne Chrome et Edge sur ordinateur, **pas Safari, pas Firefox, pas iOS**.
-   - L'utilisateur choisit un dossier, qui peut être synchronisé par son propre service cloud.
-   - L'app y écrit une copie au plus une fois par jour, à l'ouverture ou à la fermeture, et en garde 14.
-   - **Le navigateur redemande souvent l'autorisation après un redémarrage.** L'app l'indique (« Sauvegarde auto en pause : autorisation à renouveler ») et ne prétend jamais avoir sauvegardé si l'écriture a échoué.
-   - Là où l'API n'existe pas, l'option est **absente**, pas grisée avec une promesse.
-4. **Instantanés internes**, créés avant chaque import, restauration ou migration, et conservés au nombre de 3.
-   - Ils permettent d'**annuler une opération**.
-   - Ils vivent dans le même stockage que les données. **Ce ne sont donc pas des sauvegardes**, et l'interface ne les présente pas comme telles.
+4. **Sauvegarde automatique dans un dossier : opportuniste, seulement si l'API existe.**
+   - **Disponibilité :** API File System Access, détectée à l'exécution. Aujourd'hui, Chrome et Edge sur ordinateur. **Pas Safari, Firefox ni iOS.** Là où l'API manque, l'option est **absente**.
+   - **Déclenchement, uniquement quand l'app est ouverte et active :**
+     - au lancement et au retour au premier plan, si la dernière réussite date de plus de 24 h ;
+     - pendant l'utilisation, après 50 modifications depuis la dernière réussite (regroupées, au plus une écriture toutes les 2 minutes).
+   - **Aucune écriture n'est tentée à la fermeture ni en arrière-plan** : ces moments ne sont pas fiables sur le Web, et une fermeture brutale peut survenir.
+   - **Écriture :**
+     - vérification de l'autorisation (`queryPermission`) ; si elle n'est plus valide, état `needs-permission` et rien n'est écrit ;
+     - écriture d'un **nouveau** fichier horodaté par un flux d'écriture. Selon la spécification, le contenu n'est visible qu'à la fermeture du flux, ce qui sera vérifié par un test réel dans Chrome à l'étape 1 ;
+     - relecture du fichier et contrôle de l'empreinte ;
+     - **seulement ensuite**, l'écriture est un succès : `lastBackupConfirmedAt` et `confirmedVia = 'auto-folder'` sont mis à jour.
+   - Rotation : les 14 derniers fichiers sont conservés.
+   - **Échecs :**
+     - autorisation refusée ou expirée : état `needs-permission`, message « Sauvegarde auto en pause : autorisation à renouveler » ;
+     - écriture interrompue ou erreur disque : état `error`, avec le message.
+
+     Dans tous ces cas, **la date de dernière sauvegarde confirmée ne bouge pas**, et le compteur de modifications continue d'augmenter.
+   - **Limite :** l'app confirme que le fichier est dans le **dossier local**. Elle ne peut pas savoir si un service cloud l'a ensuite synchronisé.
+5. **Instantanés internes**, avant un import, une restauration ou une migration (3 conservés). Ils servent à **annuler**. Ils vivent dans le même stockage : **ce ne sont pas des sauvegardes**.
+
+**Fenêtre de perte possible (à afficher honnêtement).**
+- Tout ce qui a été modifié depuis `lastBackupConfirmedAt` est **à risque** : c'est le compteur « modifications depuis la dernière sauvegarde confirmée ».
+- Avec la sauvegarde automatique fonctionnelle et un usage quotidien, la fenêtre est d'environ **24 h ou 50 modifications**, **plus** ce qui est fait depuis la dernière ouverture active, puisque rien n'est écrit à la fermeture.
+- **Il n'existe pas de borne théorique maximale** : si l'app n'est pas rouverte sur un navigateur compatible, si l'autorisation expire, ou si l'utilisateur n'exporte jamais, la fenêtre grandit sans limite. C'est pour cela que le rappel existe.
 
 ### 5.3 Format du fichier
 
@@ -377,6 +474,9 @@ La fusion de deux bases est **hors MVP**.
 | **Échec simulé au milieu de l'écriture** (erreur injectée) | Transaction annulée, base **identique octet pour octet** à l'export d'avant (empreintes égales). |
 | Aller-retour : export → import → export | Empreintes identiques. |
 | Fichier d'une version précédente (fixture v1 à partir de v2) | Migré, valide, nombres conservés. |
+| **[v3]** Champ inconnu (ex. `projectId` en v1) | Refus, schéma strict. |
+| **[v3]** Sauvegarde automatique : autorisation refusée, expirée, écriture interrompue (handle de fichier simulé) | État `needs-permission` ou `error` ; `lastBackupConfirmedAt` inchangé ; aucun fichier partiel laissé ; le compteur de modifications continue. |
+| **[v3]** Export généré puis « Pas encore » | `lastExportGeneratedAt` mis à jour, `lastBackupConfirmedAt` inchangé, rappel toujours actif. |
 
 ---
 
@@ -399,7 +499,7 @@ La fusion de deux bases est **hors MVP**.
 | Événement | **Civile** + heure murale | Le calendrier l'affiche à sa date civile, même entre 00:00 et `dayStartHour`. Sur l'accueil, « À venir » est calculé par **instant réel** (les N prochains), ce qui évite toute ambiguïté la nuit. |
 | Journal | Logique à la création, modifiable | `createdAt` garde l'instant exact. |
 | Poids, activité, note de santé | Logique, modifiable | — |
-| Sommeil | **Date civile du réveil** | La durée est calculée sur les **instants réels** dans le fuseau d'enregistrement : coucher 23:00, réveil 07:00 donne 7 h au passage à l'heure d'été et 9 h au passage à l'heure d'hiver. |
+| Sommeil **[v3]** | **Date civile du réveil**, dérivée de `wakeAt` dans `timeZone` | On saisit date + heure + fuseau (celui de l'appareil par défaut). Ces valeurs sont **converties explicitement en `Instant`** à l'enregistrement (§6.4). La durée vaut `wakeAt − bedtimeAt` et elle est **recalculée** à chaque modification. Exemples vérifiés : coucher 23:00, réveil 07:00 donne 7 h au passage à l'heure d'été et 9 h au passage à l'heure d'hiver. |
 | Semaine (bilan, aperçu) | Logique | Elle commence le lundi (réglable : lundi ou dimanche). |
 
 ### 6.3 Changement de jour pendant l'utilisation
@@ -409,34 +509,62 @@ La fusion de deux bases est **hors MVP**.
 - Un changement de jour **ne modifie aucune donnée**. Il change seulement ce qui est affiché.
 - Un formulaire ouvert garde la date qu'il affichait.
 
-### 6.4 Changements d'heure
+### 6.4 Changements d'heure **[v3 — règles de saisie définies]**
 
-- L'arithmétique de dates se fait **sur le calendrier** (`addDays`), jamais en ajoutant 24 h en millisecondes.
-- Les heures murales inexistantes (02:30 au printemps en France) sont acceptées à la saisie d'un événement, avec un avertissement. Elles sont affichées telles quelles.
-- Les heures ambiguës (02:30 à l'automne, qui existe deux fois) restent de simples heures murales, sans conséquence.
+- L'arithmétique de dates se fait **sur le calendrier** (`addDays` sur des `LocalDate`), jamais en ajoutant 24 h en millisecondes.
+- **Conversion heure murale → instant** (`resolveWallTime(date, heure, fuseau)`, fonction du domaine, sans dépendance supplémentaire, fondée sur `Intl`). Elle renvoie l'un de trois résultats :
+  - `ok` : un seul instant ;
+  - `ambiguous` : deux instants. C'est le retour à l'heure d'hiver : à Paris, le 31/10/2027, 02:30 existe à 00:30Z puis à 01:30Z ;
+  - `nonexistent` : aucun instant. C'est le passage à l'heure d'été : à Paris, le 28/03/2027, 02:30 n'existe pas. Une suggestion est fournie : 03:30.
+- Le résultat ne dépend **pas** du fuseau du processus ou de l'appareil, seulement du fuseau IANA passé en paramètre. C'est vérifié en exécutant les contrôles sous 4 valeurs de `TZ`.
 
-### 6.5 Voyage
+**Règles par usage :**
+
+| Usage | Heure ambiguë | Heure inexistante |
+|---|---|---|
+| **Sommeil** (durée) | La saisie **demande une précision** : « 02:30 (première fois, heure d'été) » ou « 02:30 (seconde fois, heure d'hiver) ». La première est présélectionnée. L'enregistrement est impossible sans choix. | **Refus** avec correction proposée : « 02:30 n'existe pas cette nuit-là (passage à 03:00). Voulais-tu 03:30 ? » L'utilisateur accepte ou corrige. Rien n'est jamais décalé en silence. |
+| **Événement / bloc horaire** (repère d'agenda) | Accepté sans question : on garde l'heure murale. Pour classer les éléments « À venir », c'est la **première** occurrence qui compte. | Accepté **avec avertissement** (« cette heure n'existe pas ce jour-là »), et affiché tel quel. Pour le classement, l'heure est décalée de l'ampleur du saut (02:30 → 03:30). |
+
+**[v3] Validation des événements :**
+- `allDay = true` : `start` et `end` sont absents. `endDate` est facultatif, mais s'il est présent, `endDate ≥ date` (événement de plusieurs jours).
+- `allDay = false` : `start` est obligatoire, `end` facultatif.
+  - Si `endDate` est absent ou égal à `date`, il faut `end > start`. Une durée nulle est refusée.
+  - Si l'utilisateur saisit une fin plus tôt que le début, l'interface propose « se termine le lendemain ? » et remplit alors `endDate = date + 1`.
+  - Si `endDate > date`, `end` peut prendre n'importe quelle valeur.
+- La durée maximale d'un événement est de 31 jours.
+- `timeZone` est obligatoire et doit être un identifiant IANA valide (vérifié avec `Intl`).
+
+### 6.5 Voyage **[v3 — exemples et effet sur le bilan]**
 
 - La date logique suit le **fuseau actuel de l'appareil**.
-- Les données journalières sont des `LocalDate` : elles **ne bougent jamais** quand on change de fuseau.
-- Conséquence acceptée et documentée : un vol vers l'ouest peut faire vivre deux fois la même date, et un vol vers l'est peut en faire sauter une. Le jour sauté apparaît comme un jour normal. On peut le compléter ou le marquer « off ».
-- **Événements :** ils sont affichés à leur heure murale **d'origine**, avec le fuseau d'origine indiqué si l'appareil est ailleurs (« 14:00 · heure de Paris »). La conversion automatique est hors MVP.
+- Les données journalières sont des `LocalDate` : elles **ne bougent jamais** quand on change de fuseau. Rien n'est recalculé ni déplacé.
+- **Exemples vérifiés (§11.2) :**
+  - *Jour sauté* : départ de Los Angeles le 21/12 à 22:00, 13 h de vol, arrivée à Auckland le **23/12**. Le 22/12 n'a jamais été « aujourd'hui » sur l'appareil.
+  - *Jour vécu deux fois* : départ d'Auckland le 23/12 à 19:00, 12 h de vol, arrivée à Los Angeles le **23/12** à 22:00 heure locale. Le 23/12 redevient « aujourd'hui ». L'app retrouve les habitudes **déjà cochées** du 23 : même clé `[habitId + date]`, aucune ligne en plus.
+- **Effet dans l'app :**
+  - Un jour sauté est un jour comme les autres, sans saisie. Habitudes, tâches et journal de ce jour restent consultables et modifiables à tout moment. S'il n'est pas complété, il compte comme non réussi pour les habitudes prévues ; on peut le marquer « off ».
+  - Un jour vécu deux fois est **une seule** date : les saisies de la seconde « journée » complètent celles de la première.
+  - Le **bilan hebdomadaire** porte sur les 7 `LocalDate` de la semaine, sans tenir compte des fuseaux : un jour sauté y figure (« sans saisie »), un jour vécu deux fois une seule fois.
+- **Événements :** affichés à leur heure murale **d'origine**, avec le fuseau d'origine indiqué si l'appareil est ailleurs (« 14:00 · heure de Paris »). La conversion automatique est hors MVP.
+- **Sommeil en voyage :** coucher et réveil sont saisis dans le **fuseau où ils ont eu lieu**. L'enregistrement n'a qu'un `timeZone`, celui choisi pour la saisie, qui est par défaut celui de l'appareil au réveil. Une nuit passée en avion est saisie en deux fois si nécessaire. Ce cas limite est accepté.
 
-### 6.6 Tests prévus (Vitest avec `TZ` ; Playwright avec `timezoneId` et `page.clock`)
+### 6.6 Tests
 
-- 01:59 / 02:00 / 04:00 avec `dayStartHour` à 0 et à 4.
-- 23:59:59 → 00:00:00 avec l'app ouverte : l'accueil change, aucune donnée ne bouge.
-- 31/12 → 01/01 (semaine 53, bilan à cheval sur deux années).
-- 29/02/2028.
-- Passages à l'heure d'été et d'hiver 2027 en Europe/Paris (28/03 et 31/10) : durée de sommeil, `addDays`, semaine contenant le changement.
-- Mêmes tests en America/New_York (dates de changement différentes) et en Pacific/Auckland (hémisphère sud).
-- Voyage simulé : cocher à Paris, changer le fuseau en New York puis en Tokyo, vérifier les dates logiques et l'affichage des événements.
+**Déjà exécutés : contrôles de règles (§11.2), sous `TZ` = Europe/Paris, America/New_York, Pacific/Auckland et UTC.**
+- Date logique à 01:59, 02:00 et 04:00 avec `dayStartHour` 0, 2 et 4 ; 23:59 → 00:00 ; 01/01 → 31/12.
+- `addDays` sur les changements d'heure 2027 et le 29/02/2028 ; début de semaine lundi ou dimanche.
+- Heures ambiguës et inexistantes à Paris, New York et Auckland.
+- Durées de sommeil (normale, heure d'été, heure d'hiver, coucher ambigu selon les deux choix, coucher inexistant refusé) ; recalcul après modification.
+- Voyage : jour sauté et jour vécu deux fois.
 
-**Déjà exécutés :** une partie de ces cas a été vérifiée au niveau des règles, dans 4 fuseaux (§11).
+**À écrire avec le code (non exécutés) : Vitest avec `TZ` ; Playwright avec `timezoneId` et `page.clock`.**
+- App ouverte de 23:59:59 à 00:00:00 : l'accueil change, aucune donnée ne bouge.
+- Retour de veille après minuit.
+- Bilan sur la semaine 53 et le passage d'une année à l'autre.
+- Changement de fuseau en cours de session : cocher à Paris, passer en New York puis en Tokyo, vérifier « aujourd'hui » et l'affichage des événements.
+- Formulaires de saisie du sommeil (choix d'ambiguïté, correction proposée).
 
----
-
-## 7. Périmètre du MVP **[v2 — Santé ajoutée]**
+## 7. Périmètre du MVP **[v2 — Santé ajoutée ; v3 — DCG couvert]**
 
 ### Arbitrages
 
@@ -449,7 +577,8 @@ La fusion de deux bases est **hors MVP**.
 | **Health** | ✅ **minimal [v2]** | Poids, sommeil, activité et notes (§7.1). Le poids peut alimenter un objectif. |
 | Journal | ✅ | Simple et fiable. |
 | Weekly Reset | ✅ | Donne du sens au reste. |
-| Projects | ⏳ Après MVP | Recouvre Objectifs + Tâches. Le schéma est réservé. |
+| **Études — DCG** | ✅ **[v3] dans le MVP, sans module dédié** | Priorité à court terme. Couvert par Domaine + Objectif + étapes d'examen + Tâches + Calendrier + Bilan (§7.3). |
+| Projects | ⏳ Après MVP | Recouvre Objectifs + Tâches. **[v3] Ni table ni champ dans le MVP** (§4.5). |
 | Insights | ⏳ Après MVP | Utile seulement avec des mois de données. Les statistiques du MVP vivent dans chaque module et dans le bilan. |
 | Jardin | 🔶 Simple | Une plante par habitude, 5 stades selon le **total cumulé**. Elle ne régresse jamais. |
 | Notifications | ❌ | Pas fiables sans serveur. |
@@ -457,7 +586,7 @@ La fusion de deux bases est **hors MVP**.
 ### 7.1 Santé minimale — contenu exact
 
 - **Poids :** une valeur par jour (kg, avec une décimale), une note facultative, l'historique en liste et une courbe SVG simple sur 30, 90 ou 365 jours. **Pas d'IMC, pas d'interprétation.**
-- **Sommeil :** heures de coucher et de réveil (durée calculée), qualité de 1 à 5 facultative, note. Affichage de la moyenne sur 7 jours **en heures**, sans jugement (pas de « mauvais sommeil »).
+- **Sommeil :** heures de coucher et de réveil, enregistrées comme instants (§6.4), avec durée calculée ; qualité de 1 à 5 facultative ; note. Affichage de la moyenne sur 7 jours **en heures**, sans jugement (pas de « mauvais sommeil »).
 - **Activité :** type (liste personnalisable : marche, course, musculation, vélo…), durée, effort ressenti de 1 à 5, distance facultative, note. Total des minutes par semaine.
 - **Notes :** observations libres, alimentation comprise, **en texte**, avec des étiquettes facultatives. **Aucun calcul nutritionnel.**
 - **Mention permanente** sur la page : « LIFE OS t'aide à noter et à observer. Il ne pose aucun diagnostic et ne remplace pas un avis médical. »
@@ -475,21 +604,78 @@ La fusion de deux bases est **hors MVP**.
   - salutation et date ; progression du jour **en mots** (« 4 habitudes sur 6 ») et anneau, sans note sur 100 ;
   - habitudes cochables, avec quantités ;
   - tâches (priorités, statut, report en un geste, « Reste d'hier ») ;
-  - événements à venir ; 3 objectifs actifs ; ruban de 7 jours ; journal du jour ; saisie santé rapide.
+  - événements à venir ; **[v3] « Échéances »**, c'est-à-dire les étapes (dont les examens) dues dans les 30 prochains jours sur les objectifs actifs ; 3 objectifs actifs ; ruban de 7 jours ; journal du jour ; saisie santé rapide.
 - **Habitudes :**
   - créer, modifier (avec historique des fréquences), archiver, supprimer, réordonner ;
   - fréquences quotidienne, jours précis, X par semaine, X par mois ;
   - cible oui/non ou quantité ; jour « off » ;
   - grille d'historique modifiable ;
   - série souple + régularité sur 30 jours + total cumulé ; plante.
-- **Calendrier :** vues jour, semaine et mois ; événements ; tâches datées et blocs horaires ; filtre par domaine ; lien vers un objectif.
-- **Objectifs :** horizon, échéance, motivation, statut ; étapes ; indicateur (§4.4) ; habitudes et tâches liées ; révisions ; clôture « atteint » ou « libéré ».
+- **Calendrier :** vues jour, semaine et mois ; événements ; tâches datées et blocs horaires ; filtre par domaine ; lien vers un objectif **ou une étape** ; échéances d'étapes affichées.
+- **Objectifs :** horizon, échéance, motivation, statut ; étapes, **dont des étapes d'examen avec leurs tentatives [v3]** ; indicateur (§4.4) ; habitudes et tâches liées ; révisions ; clôture « atteint » ou « libéré ».
 - **Journal :** entrées avec sauvegarde automatique ; questions guidées facultatives ; humeur facultative ; historique ; recherche plein texte ; liens vers des objectifs.
 - **Bilan hebdo :**
-  - 8 étapes ; les étapes 1 à 3 sont pré-remplies, avec un résumé santé facultatif ;
+  - 8 étapes ; les étapes 1 à 3 sont pré-remplies, avec un résumé santé facultatif et, **[v3]** pour chaque objectif actif, les étapes dues dans les 4 semaines et le nombre de tâches faites et restantes par étape ;
   - brouillon puis clôture avec instantané figé ;
   - historique ; priorités transformables en tâches ;
   - « Préparer pour Claude ».
+
+### 7.3 Études — DCG dans le MVP **[v3 — nouveau]**
+
+**Besoin.** Valider le diplôme :
+- préparer les unités d'enseignement (UE) ;
+- passer les épreuves, et repasser éventuellement certaines UE ;
+- planifier les révisions ;
+- voir les échéances au quotidien et dans le bilan.
+
+**Hors besoin MVP :** une plateforme de cours, des fiches de cours, ou des calculs réglementaires (moyennes, compensations, notes éliminatoires).
+
+**Les entités existantes suffisent-elles ?** Je les ai vérifiées une à une :
+
+| Besoin | Entité existante | Suffisant ? |
+|---|---|---|
+| Espace « Études — DCG » | `Area` | ✅ |
+| Objectif « Obtenir le DCG », progression | `Goal` en mode `milestones` | ✅ La progression vaut le % d'UE validées. |
+| UE avec échéance d'examen | `Milestone.dueDate` | ✅ |
+| Tâches de révision datées, blocs horaires | `Task.milestoneId`, `plannedDate`, `timeBlock` | ✅ |
+| Séances planifiées, date d'épreuve dans le calendrier | `Event` | ⚠️ Il manque le lien vers l'UE : **`Event.milestoneId` ajouté**. |
+| Régularité des révisions | `Habit` liée à l'objectif (ex. « Réviser 45 min », 5×/semaine) | ✅ |
+| Échéances visibles dans Aujourd'hui et dans le bilan | Requêtes sur `Milestone.dueDate` | ✅ Fonction générique, utile à tout objectif. |
+| **Statut d'une UE** (à préparer, présentée, validée, à repasser) **et résultats par session** | `Milestone` n'a que `doneAt` | ❌ **Insuffisant** |
+
+**Plus petite extension retenue.**
+- `Milestone.kind: 'step' | 'exam'`.
+- Pour `exam`, une liste **incluse** `attempts: ExamAttempt[]` : session, date, résultat (`planned`, `passed`, `failed`, `absent`), note facultative sur un barème facultatif, commentaire.
+- **Aucune nouvelle table** et aucune nouvelle référence, donc aucune règle de suppression supplémentaire.
+- **Statut affiché, dérivé, jamais saisi deux fois :**
+  - *validée* si `doneAt` est rempli ;
+  - sinon *épreuve prévue* si la dernière tentative est `planned` ;
+  - sinon *à repasser* si la dernière tentative est `failed` ou `absent` ;
+  - sinon *à préparer*.
+- Quand l'utilisateur enregistre une tentative `passed`, l'app **propose** de marquer l'UE comme validée. Elle ne le fait pas d'elle-même.
+- *Alternatives écartées :*
+  - une table `ExamAttempt` : plus de références et de règles de suppression, pour aucun gain dans le MVP ;
+  - des UE comme objectifs séparés : on perd la vue d'ensemble « DCG » faute de hiérarchie d'objectifs.
+
+**Exemple de configuration** (contenu fictif, saisi par l'utilisateur et non fourni par l'app) :
+```
+Area      « Études — DCG »
+Goal      « Obtenir le DCG » · horizon long · mode milestones · targetDate = fin de session visée
+ ├ Milestone kind=exam « UE n — intitulé » · dueDate = date d'épreuve
+ │   attempts: [{ session:"Session A", outcome:"failed", score:8, scoreMax:20 },
+ │              { session:"Session B", outcome:"planned", date: … }]   → statut « épreuve prévue »
+ ├ Milestone kind=exam « UE m — intitulé » · doneAt = …                 → statut « validée »
+ └ …
+Task      « Réviser chapitre 3 » · milestoneId = UE n · plannedDate · timeBlock 18:00 + 60 min
+Event     « Épreuve UE n » · milestoneId = UE n · date + heure
+Habit     « Réviser » · 5×/semaine · goalId = DCG
+```
+L'app **ne contient aucune liste d'UE pré-remplie**. Les intitulés, dates et barèmes sont saisis par l'utilisateur, ce qui évite toute donnée fictive ou obsolète. Un modèle d'objectif « Préparer un diplôme » pourra venir après le MVP.
+
+**Ce que l'utilisateur voit :**
+- **Aujourd'hui :** les tâches de révision du jour et la section « Échéances » (« Épreuve UE n dans 12 jours »).
+- **Objectif DCG :** la liste des UE avec leur statut dérivé, les tentatives, et les tâches faites et restantes par UE.
+- **Bilan :** les UE dont l'épreuve tombe dans les 4 prochaines semaines, et les révisions faites ou restantes cette semaine.
 
 ---
 
@@ -628,27 +814,30 @@ Le sauge moyen (2,6:1) était aussi insuffisant pour le bord d'une case.
 
 | # | Risque | Gravité | Parade |
 |---|---|---|---|
-| 1 | Perte de données (effacement par le navigateur, appareil perdu, désinstallation) | 🔴 | §5 : sauvegarde = fichier externe, rappel, sauvegarde automatique si disponible, indicateur honnête. |
+| 1 | Perte de données (effacement par le navigateur, appareil perdu, désinstallation) | 🔴 | §5 : sauvegarde = fichier externe ; **[v3] fichier généré distingué de la sauvegarde confirmée** ; rappel fondé sur la sauvegarde confirmée ; sauvegarde automatique opportuniste ; fenêtre de perte affichée. |
 | 2 | Pas de synchronisation | 🟠 | Un appareil principal. Modèle prêt (UUID, `updatedAt`, `deletionId`). |
 | 3 | Dates : jour logique, changements d'heure, voyage | 🟠 | §6 + tests dans 4 fuseaux. |
 | 4 | Migrations sur des années | 🟠 | §4.7 : fonctions pures, fixtures, instantané, refus des versions futures. |
 | 5 | Import corrompu | 🟡 | §5.4–5.5. |
 | 6 | Différences iOS non détectées par les tests automatisés | 🟠 | Contraintes intégrées + checklist sur iPhone réel. |
-| 7 | Périmètre qui gonfle (la Santé s'ajoute) | 🟠 | Santé strictement limitée à §7.1. Tout ajout passe par l'INBOX et une décision. |
+| 7 | Périmètre qui gonfle (Santé, DCG) | 🟠 | Santé limitée à §7.1. DCG traité par configuration + 1 extension d'étape (§7.3), sans module. Tout ajout passe par l'INBOX et une décision. |
 | 8 | Look générique | 🟡 | Jetons propres, captures à chaque étape. |
 | 9 | Performances après 5 ans | 🟢 | ~18 000 HabitLog + ~2 000 mesures : trivial avec des index. Journal chargé par pages. |
-| 10 | Confidentialité des exports (journal en clair) | 🟡 | L'avertissement est affiché. Chiffrement optionnel après le MVP. |
+| 10 | Confidentialité : données locales **et** exports en clair | 🟡 | **[v3]** Local-first ≠ chiffré : quiconque accède au profil du navigateur ou à l'appareil déverrouillé peut lire les données. Avertissement dans Réglages et à l'export. Chiffrement optionnel après le MVP. |
+| 11 | **[v3]** Règles de référence (rules.mjs) et code applicatif divergents | 🟡 | Les contrôles de règles deviennent des tests unitaires du domaine à l'étape 1-2 : mêmes cas, même résultat attendu. |
 
 ---
 
 ## 11. Plan de développement
 
+### 11.1 Étapes
+
 | Étape | Contenu | Résultat |
 |---|---|---|
-| **0. Conception** (v2) | Ce document + contrôles de cohérence | Seconde revue ChatGPT, puis validation de l'utilisateur |
-| **1. Fondations** | Projet Vite/TS, jetons et polices auto-hébergées, composants de base, navigation, Dexie + schémas + dépôts + intégrité + migrations, **sauvegardes complètes avec tests de corruption**, corbeille, réglages, PWA, test « aucune requête externe », CI | Coquille installable et fiable |
+| **0. Conception** (v3) | Ce document + contrôles de règles | Revue ChatGPT de la v3 si souhaitée, puis **validation explicite de l'utilisateur** |
+| **1. Fondations** | Projet Vite/TS, jetons et polices auto-hébergées, composants de base, navigation, Dexie + schémas + dépôts + intégrité + migrations, **sauvegardes complètes avec tests de corruption**, corbeille, réglages, PWA, test « aucune requête externe », CI. **[v3]** Reprise des contrôles de règles comme tests unitaires ; tests d'unicité sur IndexedDB réel (`fake-indexeddb`) ; test réel de la sauvegarde automatique dans Chrome. | Coquille installable et fiable |
 | **2. Habitudes + Aujourd'hui** | Moteur de dates et de fréquences (tests multi-fuseaux), habitudes, accueil, tâches, ajout rapide, passage de minuit | Premier usage quotidien |
-| **3. Calendrier + Objectifs** | Vues, événements, blocs horaires ; objectifs, étapes, indicateurs, révisions | — |
+| **3. Calendrier + Objectifs** | Vues, événements, blocs horaires ; objectifs, étapes (dont étapes d'examen), indicateurs, révisions ; section « Échéances » | **[v3] Préparation du DCG utilisable** |
 | **4. Santé + Journal** | §7.1 ; journal, recherche, questions guidées ; poids relié aux objectifs | — |
 | **5. Bilan hebdo + IA copier-coller** | 8 étapes, instantanés, « Préparer pour Claude » | MVP complet |
 | **6. Validation v1.0** | Accessibilité, responsive, hors ligne, import/export, performances, checklist iPhone, documentation | v1.0 |
@@ -656,17 +845,49 @@ Le sauge moyen (2,6:1) était aussi insuffisant pour le bord d'une case.
 
 Je recommande 2 à 3 semaines d'usage réel après l'étape 2.
 
-### Contrôles de cohérence déjà exécutés sur cette conception
+### 11.2 Contrôles de règles déjà exécutés **[v3 — couverture précisée]**
 
-`docs/verifications/run-checks.sh` lance `conception-checks.mjs`, sans dépendance, dans 4 fuseaux : Europe/Paris, America/New_York, Pacific/Auckland et UTC. Les contrôles couvrent :
-- la formule de progression (§4.4) : montée, descente, hors plage dans les deux sens, cible atteinte, absence de mesure, `baseline = target`, cible modifiée, décimales ;
-- la date logique à 02:00 et 04:00, le passage de minuit, le 31/12 → 01/01 ;
-- `addDays` sur les deux changements d'heure 2027, le 29/02/2028 et une semaine complète en mars ;
-- la durée de sommeil au passage à l'heure d'été et d'hiver (Paris), l'heure inexistante ;
-- la date d'un même instant dans 3 fuseaux (voyage) ;
-- les contrastes WCAG de tous les jetons texte (≥ 4,5) et des éléments d'interface (≥ 3).
+**Ce que c'est.**
+- `docs/verifications/rules.mjs` contient des **implémentations de référence** minimales, sans dépendance, des règles de ce document.
+- `conception-checks.mjs` les vérifie sur des cas précis.
+- `run-checks.sh` répète l'ensemble sous `TZ` = Europe/Paris, America/New_York, Pacific/Auckland et UTC, pour prouver que les règles ne dépendent pas du fuseau du processus.
 
-Ces contrôles valident **les règles**, pas l'application, qui n'existe pas encore. Les tests réels seront écrits avec le code.
+**Ce que ce n'est pas.** Ce n'est **pas** le code de l'application, et ces contrôles ne testent **pas** l'application, qui n'existe pas.
+
+**Résultat (21/12/2026, Node 22) : 82/82 dans chacun des 4 fuseaux.**
+
+| Groupe | Nb | Contenu |
+|---|---|---|
+| objectifs | 8 | montée, descente, hors plage dans les deux sens, cible atteinte, aucune mesure → `null`, `baseline = target` refusé, cible modifiée |
+| dates | 9 | 01:59, 02:00 et 04:00 avec `dayStartHour` 0, 2, 4 ; minuit ; 01/01 ; `addDays` aux changements d'heure ; 29/02 ; début de semaine |
+| fuseaux | 6 | heures ambiguës et inexistantes à Paris, New York et Auckland ; aller-retour instant ↔ heure murale |
+| sommeil | 9 | durées normale, heure d'été, heure d'hiver ; coucher ambigu (demande de choix, puis les 2 choix) ; inexistant refusé avec suggestion ; stockage en instants ; bornes ; recalcul |
+| voyage | 3 | jour sauté, jour vécu deux fois, HabitLog non dupliqué |
+| habitudes | 11 | tous les exemples du §4.8 (jours off, périodes incomplètes, changement de fréquence, quantité, jours non prévus, mensuel, archivage, série, meilleure série, total) |
+| unicité | 7 | simulation d'un index unique qui inclut les lignes supprimées : bascule HabitLog, doublon refusé, remplacement, restaurer ou remplacer depuis la corbeille, purge, restauration par `deletionId` |
+| sauvegarde | 8 | généré ≠ confirmé ; export non vérifié ; confirmation utilisateur ; autorisation refusée ou expirée ; écriture interrompue ; règles du rappel |
+| contrastes | 21 | 17 paires de texte ≥ 4,5:1, 4 éléments d'interface ≥ 3:1 |
+
+**Contrôle des contrôles.** 5 erreurs ont été introduites volontairement dans une copie de `rules.mjs` :
+- arrondi au supérieur ;
+- jour off non neutre ;
+- ambiguïté ignorée ;
+- export compté comme sauvegarde ;
+- nouvelle ligne au lieu de réutilisation.
+
+Chacune a fait échouer au moins un contrôle.
+
+**Non couvert à ce stade, à faire avec le code :**
+- schémas Zod et validation réelle ;
+- **comportement réel de Dexie/IndexedDB** (l'unicité est seulement simulée) ;
+- transactions et annulation ;
+- migrations et fixtures ;
+- export/import, sérialisation canonique et empreinte SHA-256 ;
+- tests de corruption du §5.5 ;
+- API File System Access réelle ;
+- interface, accessibilité, hors ligne ;
+- Safari/iPhone (WebKit absent de l'environnement) ;
+- tests Playwright de changement de jour avec l'app ouverte.
 
 ---
 
@@ -675,6 +896,9 @@ Ces contrôles valident **les règles**, pas l'application, qui n'existe pas enc
 1. **Vite au lieu de Next.js**, pas de Recharts dans le MVP.
 2. **Fusion Dashboard + Today** en « Aujourd'hui ».
 3. **Santé minimale dans le MVP** (§7.1), à la demande de la revue ChatGPT. Projects et Insights après le MVP.
+3 bis. **[v3] DCG :** valider la façon de l'intégrer (§7.3). Une UE = une « étape d'examen » de l'objectif « Obtenir le DCG », avec ses tentatives par session, plus `Event.milestoneId`. Pas de module dédié, pas de liste d'UE pré-remplie.
+3 ter. **[v3] Sauvegarde :** accepter la question « As-tu bien enregistré le fichier ? » après chaque export (§5.2). Cela fait une action de plus, mais l'indicateur devient honnête.
+3 quater. **[v3] Série d'habitude :** accepter une série « stricte mais secondaire », avec régularité et total mis en avant (§4.8), plutôt qu'un système de jokers dès le MVP.
 4. **Un appareil principal** dans le MVP. Lequel : téléphone (iPhone ?) ou ordinateur ? La réponse change la priorité des tests.
 5. **`dayStartHour` par défaut** : 0 (minuit, proposé) ou une autre heure ?
 6. **Dépôt dédié** : décision reportée, comme demandé.
@@ -693,3 +917,12 @@ Ces contrôles valident **les règles**, pas l'application, qui n'existe pas enc
   - IA : §8 précisé, aucune communication en temps réel.
   - Design : contrastes corrigés après contrôle, auto-hébergement des polices vérifiable, tests mobile et iPhone (§9).
   - Plan : 6 étapes, avec Santé à l'étape 4.
+- **v3 (21/12/2026)** : traitement de la seconde revue ChatGPT.
+  - A. Sommeil : `bedtimeAt`/`wakeAt` en instants UTC + `timeZone`, conversion explicite, règles pour heures ambiguës (choix demandé) et inexistantes (refus + suggestion), durée recalculée (§4.2, §6.4).
+  - B. Sauvegarde : `lastExportGeneratedAt` distingué de `lastBackupConfirmedAt` ; confirmation utilisateur ; sauvegarde automatique opportuniste (jamais à la fermeture) ; fenêtre de perte ; états d'échec (§5.1, §5.2, §5.5).
+  - C. DCG : intégré au MVP par configuration ; extension minimale `Milestone.kind` + `attempts` + `Event.milestoneId` ; section « Échéances » (§7.3).
+  - D. `Task.projectId` et `Event.projectId` retirés du schéma MVP (§4.5).
+  - E. Unicité et suppression douce précisées pour chaque entité à clé unique (§4.3).
+  - F. Fréquences d'habitudes formalisées : périodes, segments, cibles au prorata, jours off, changement de version, régularité, série (§4.8).
+  - Contrôles : `rules.mjs` + 82 contrôles × 4 fuseaux ; contrôle des contrôles par erreurs volontaires ; couverture et limites explicitées (§11.2).
+  - Documentation : exemples de voyage et effet sur le bilan (§6.5) ; données locales non chiffrées (§5.1) ; validation des événements (§6.4).
