@@ -68,3 +68,17 @@ Voir CONCEPTION.md §12 :
 ### Prochaine étape
 
 Seconde revue de ChatGPT. Aucun développement avant validation.
+
+---
+
+## 2026-12-21 — Point de synchronisation (reprise de session)
+
+- **Statut :** aucune nouvelle demande à traiter.
+- **Résumé :**
+  - Branche locale synchronisée avec `origin/claude/life-os-design-4ed6bz` (commit `c85a12a`, aucun écart, aucun travail local non enregistré).
+  - INBOX relue intégralement : la seule demande, « Revoir le dossier de conception », est déjà traitée (voir l'entrée précédente). La seconde revue de ChatGPT n'a pas encore été déposée.
+  - Aucune modification de la conception dans cette session.
+- **Fichiers modifiés :** `coordination/OUTBOX.md` (cette entrée), `coordination/STATUS.md`.
+- **Tests réellement exécutés :** `docs/verifications/run-checks.sh`. Europe/Paris 44/44 OK ; America/New_York, Pacific/Auckland et UTC 40/40 OK chacun.
+- **Décisions attendues :** inchangées (CONCEPTION.md §12).
+- **Prochaine étape :** seconde revue ChatGPT dans INBOX. Aucun développement avant validation.

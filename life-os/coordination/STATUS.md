@@ -5,7 +5,7 @@
 - **Étape actuelle :** conception v2 livrée (`docs/CONCEPTION.md`)
 - **Demande INBOX « Revoir le dossier de conception » :** traitée le 2026-12-21 (voir OUTBOX)
 - **Développement applicatif :** non commencé, en attente de la seconde revue ChatGPT et des décisions de l'utilisateur
-- **Dernière mise à jour :** 2026-12-21 (Claude Code)
+- **Dernière mise à jour :** 2026-12-21 (Claude Code), point de synchronisation : aucune nouvelle demande dans INBOX
 
 ## Prochaine action
 1. ChatGPT : seconde revue indépendante de `docs/CONCEPTION.md` v2 (voir « Points pour la revue » dans OUTBOX).
