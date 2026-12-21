@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LIFE OS — aperçu du design system</title>
-<!-- Aperçu uniquement : dans l'application, les polices seront auto-hébergées. -->
+<!-- APERÇU UNIQUEMENT. Ce fichier charge Google Fonts pour la démonstration.
+     L'application finale n'appelle aucun serveur de polices : voir CONCEPTION.md §9.3. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,100&family=Figtree:wght@400;500;600&display=swap">
 <style>
   :root{
     --bg:#F6F1E7;--surface:#FCFAF5;--sunken:#EEE7DA;--line:#E2D8C6;
-    --ink:#3B3129;--ink-soft:#75685A;--sage:#5A6E50;--sage-mid:#8A9B7E;--sage-soft:#DDE4D5;
+    --ink:#3B3129;--ink-soft:#6F6254;--sage:#5A6E50;--sage-deep:#4D6044;--sage-mid:#768A6B;--sage-soft:#DDE4D5;
     --clay:#9A5240;--honey:#86693F;
     --serif:"Fraunces",Georgia,serif;--sans:"Figtree",system-ui,sans-serif;
   }
-  [data-theme=soir]{--bg:#23211D;--surface:#2B2924;--sunken:#33302A;--line:#3D3932;--ink:#ECE5D8;--ink-soft:#ADA393;--sage:#A3B596;--sage-mid:#7F906F;--sage-soft:#38402F;--clay:#D99A86;--honey:#D2B27C}
+  [data-theme=soir]{--bg:#23211D;--surface:#2B2924;--sunken:#33302A;--line:#3D3932;--ink:#ECE5D8;--ink-soft:#ADA393;--sage:#A3B596;--sage-deep:#B7C7AA;--sage-mid:#7F906F;--sage-soft:#38402F;--clay:#D99A86;--honey:#D2B27C}
   *{box-sizing:border-box;margin:0}
   body{background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--sans);transition:background .24s,color .24s}
   .wrap{max-width:1040px;margin:0 auto;padding:48px 24px 96px}
@@ -55,7 +56,7 @@
   .week{display:flex;justify-content:space-between;margin-top:8px}
   .week div{text-align:center;font-size:13px;color:var(--ink-soft)}
   .week span{display:block;width:34px;height:34px;line-height:34px;border-radius:50%;margin-top:6px;color:var(--ink)}
-  .week .today span{background:var(--sage-soft);color:var(--sage);font-weight:600}
+  .week .today span{background:var(--sage-soft);color:var(--sage-deep);font-weight:600}
   .goal{padding:10px 0}
   .bar{height:6px;border-radius:999px;background:var(--sunken);margin-top:8px;overflow:hidden}
   .bar i{display:block;height:100%;background:var(--sage-mid);border-radius:inherit}
@@ -139,7 +140,7 @@
   const tick='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="color:var(--surface)"><path d="M5 12l5 5 9-10"/></svg>';
   document.getElementById('habits').innerHTML=habits.map(([t,m,d])=>`<div class="habit ${d?'done':''}"><button class="check" aria-pressed="${!!d}" aria-label="${t}">${tick}</button><div class="t"><span>${t}</span><div class="meta">${m}</div></div></div>`).join('');
   document.querySelectorAll('.check').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',v);b.closest('.habit').classList.toggle('done',v)});
-  const sw=[["Crème","--bg","#F6F1E7"],["Blanc cassé","--surface","#FCFAF5"],["Beige","--sunken","#EEE7DA"],["Filet","--line","#E2D8C6"],["Brun encre","--ink","#3B3129"],["Brun doux","--ink-soft","#75685A"],["Sauge","--sage","#5A6E50"],["Sauge moyen","--sage-mid","#8A9B7E"],["Sauge pâle","--sage-soft","#DDE4D5"],["Terre cuite","--clay","#9A5240"],["Miel","--honey","#86693F"]];
+  const sw=[["Crème","--bg","#F6F1E7"],["Blanc cassé","--surface","#FCFAF5"],["Beige","--sunken","#EEE7DA"],["Filet","--line","#E2D8C6"],["Brun encre","--ink","#3B3129"],["Brun doux","--ink-soft","#6F6254"],["Sauge","--sage","#5A6E50"],["Sauge profond","--sage-deep","#4D6044"],["Sauge moyen","--sage-mid","#768A6B"],["Sauge pâle","--sage-soft","#DDE4D5"],["Terre cuite","--clay","#9A5240"],["Miel","--honey","#86693F"]];
   document.getElementById('sw').innerHTML=sw.map(([n,v,h])=>`<div class="sw"><i style="background:var(${v})"></i><b>${n}</b>${h} (thème jour)</div>`).join('');
   const stage=s=>{let p='<path d="M40 92 V'+(92-s*12)+'" stroke="var(--sage)" stroke-width="2.5" stroke-linecap="round"/>';for(let i=0;i<s;i++){const y=86-i*12,d=i%2?-1:1;p+=`<path d="M40 ${y} q ${d*14} -4 ${d*18} -14 q ${-d*14} 2 ${-d*18} 14z" fill="var(--sage-mid)"/>`}if(s>=5)p+='<circle cx="40" cy="'+(88-s*12)+'" r="5" fill="var(--honey)"/>';return `<svg width="80" height="110" viewBox="0 0 80 110" aria-hidden="true"><ellipse cx="40" cy="96" rx="22" ry="5" fill="var(--sunken)"/>${p}</svg>`};
   document.getElementById('plants').innerHTML=["Graine","Pousse","Jeune plant","Plante","En fleur"].map((n,i)=>`<figure>${stage(i+1)}<figcaption>${n}</figcaption></figure>`).join('');

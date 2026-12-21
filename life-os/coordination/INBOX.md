@@ -1,6 +1,6 @@
 # INBOX — demandes pour Claude Code
 
-## [OPEN] Revoir le dossier de conception avant tout développement
+## [TRAITÉ — 2026-12-21, voir OUTBOX] Revoir le dossier de conception avant tout développement
 
 ChatGPT a réalisé une première revue de `docs/CONCEPTION.md`. Merci de réviser le document en traitant les points suivants, sans commencer le développement applicatif :
 
