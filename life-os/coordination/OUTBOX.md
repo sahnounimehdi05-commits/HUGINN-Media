@@ -144,3 +144,59 @@ Toujours ouvertes :
 ### Prochaine étape
 
 Validation explicite de la v3 par l'utilisateur, après une 3e revue de ChatGPT s'il le souhaite. Aucun développement avant cette validation.
+
+---
+
+## 2027-01-01 — Claude Code — Étape 1 « Fondations » livrée (v0.1.0)
+
+**Contexte :** l'utilisateur a validé la conception v3 (« validé »). INBOX : aucune demande ouverte. Aucun déploiement, aucun nouveau dépôt, site HUGINN non touché.
+
+### Livré (CONCEPTION §11.1, étape 1)
+
+- **Projet** : Vite 8, React 19, TypeScript 5.9 strict, Tailwind 4 avec jetons jour et soir, polices auto-hébergées. PWA hors ligne avec mise à jour sur demande. CSP stricte au build.
+- **Domaine pur** (`src/domain`) : portage TypeScript de `rules.mjs` (dates, fuseaux, sommeil, habitudes, objectifs, état de sauvegarde), schémas Zod stricts de toutes les entités, registre des tables, contrôle d'intégrité, migrations.
+- **Données** (`src/data`) : Dexie et un dépôt unique d'écriture (validation, références, unicité, horodatage, compteur de modifications). Corbeille : `deletionId`, cascade par composition, purge qui remet les associations à `null`. `upsertUnique` et `toggleHabitLog` suivent le §4.3.
+- **Sauvegardes** :
+  - export canonique avec empreinte SHA-256, relu avant d'être proposé ;
+  - confirmation utilisateur distincte ;
+  - import en 12 étapes (transaction unique, vérification après coup, instantané, retour arrière) ;
+  - sauvegarde automatique dans un dossier, opportuniste, avec relecture et rotation sur 14 copies.
+- **Interface** :
+  - navigation responsive, modules à venir non cliquables ;
+  - Aujourd'hui (date logique, rappel de sauvegarde) ;
+  - Réglages (profil, domaines de vie, sauvegarde, stockage durable, « Vérifier mes données ») ;
+  - Corbeille avec mot de confirmation.
+- **Documentation** : `README.md`, `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/DATA.md`, `docs/ROADMAP.md`, `docs/TESTS-IPHONE.md`. Journal de CONCEPTION mis à jour.
+
+### Tests réellement exécutés (2027-01-01, Node 22, Chromium Playwright 1.63)
+
+- `npm test` (Vitest + fake-indexeddb) : **83/83**, sous TZ Europe/Paris, Pacific/Auckland, America/New_York et UTC. Ils couvrent :
+  - les cas de `conception-checks` portés sur le code TypeScript ;
+  - schémas et intégrité, migrations ;
+  - dépôt et corbeille ;
+  - unicité sur IndexedDB réel simulé : `ConstraintError` vérifiée ;
+  - tous les tests de corruption du §5.5 : vide, tronqué, non JSON, format, version absente ou future, empreinte, champ invalide ou inconnu, doublons, orphelins, taille, panne au milieu de l'écriture, fichier d'une version antérieure ;
+  - sauvegarde dans un dossier avec 4 pannes simulées.
+- **Contrôle des tests** : deux erreurs introduites volontairement (vérification d'empreinte désactivée, relecture de la copie automatique supprimée). Chacune a fait échouer un test ; le code a été restauré ensuite.
+- `npm run e2e` : **22/22** sur le build de production, profils ordinateur et mobile (Pixel 7). Ils couvrent :
+  - aucune requête externe, aucune erreur console, polices appliquées, CSP présente ;
+  - persistance après rechargement ;
+  - doublon refusé ;
+  - corbeille ;
+  - export, confirmation, fichier modifié refusé, import, retour arrière ;
+  - **hors ligne** après installation du Service Worker ;
+  - pas de défilement horizontal sur 4 écrans ;
+  - 2 tests dans Chromium réel (OPFS) : le contenu d'un flux n'est visible qu'à la fermeture, et `writeAutoBackup` écrit, relit, vérifie et fait la rotation à 14 copies.
+- `npm run typecheck` OK ; `npm run build` OK ; `npm run check:rules` : **82/82** sous 4 fuseaux.
+- Vérification visuelle par captures : ordinateur et iPhone 13 émulé, thèmes jour et soir.
+
+### Non fait, ou à faire hors de l'environnement de Claude
+
+- **CI** : non créée. Un workflow toucherait `.github/` du dépôt HUGINN. **Décision de l'utilisateur** : la créer quand même, ou attendre le dépôt dédié.
+- **Safari/iPhone réel** et **vrai sélecteur de dossier** sous Chrome : checklist `docs/TESTS-IPHONE.md`, à faire par l'utilisateur. Cela demande un hébergement HTTPS, donc un **déploiement soumis à son accord**, ou un test local sur ordinateur.
+- `npm audit` : 4 vulnérabilités modérées, uniquement dans des outils de build (`workbox-build` → `minimatch`/`glob`). `--omit=dev` donne 0. Détail dans ARCHITECTURE.md.
+- Bundle : 196 Ko gzip, précachés. Piste d'allègement notée pour plus tard.
+
+### Prochaine étape
+
+Démonstration et **validation de l'étape 1 par l'utilisateur**, puis étape 2 « Habitudes + Aujourd'hui ». Rien n'est commencé sur l'étape 2.

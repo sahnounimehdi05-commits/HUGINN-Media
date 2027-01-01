@@ -933,3 +933,7 @@ L'utilisateur a répondu « validé » aux propositions de la v3. Sont donc rete
   - Contrôles : `rules.mjs` + 82 contrôles × 4 fuseaux ; contrôle des contrôles par erreurs volontaires ; couverture et limites explicitées (§11.2).
   - Documentation : exemples de voyage et effet sur le bilan (§6.5) ; données locales non chiffrées (§5.1) ; validation des événements (§6.4).
 - **Validation (01/01/2027)** : l'utilisateur valide la v3 (§12). Début de l'étape 1.
+- **Étape 1 livrée (01/01/2027)**, version 0.1.0. Écarts par rapport au §11.1 :
+  - CI reportée, car elle toucherait `.github/` du dépôt HUGINN ;
+  - test réel de la sauvegarde automatique fait dans Chromium via OPFS (même API) ; le sélecteur de dossier et l'autorisation restent à tester à la main (`TESTS-IPHONE.md`, partie B) ;
+  - axe SOFT disponible dans Fontsource : aucun sous-ensemblage manuel nécessaire (§9).
