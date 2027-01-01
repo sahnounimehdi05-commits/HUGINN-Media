@@ -10,13 +10,20 @@ import { SettingsPage } from '../features/settings/SettingsPage';
 import { TrashPage } from '../features/trash/TrashPage';
 import { MorePage } from '../features/placeholder/MorePage';
 import { NotFound } from '../features/placeholder/NotFound';
+import { HabitsPage } from '../features/habits/HabitsPage';
+import { HabitDetail } from '../features/habits/HabitDetail';
+import { TasksPage } from '../features/tasks/TasksPage';
+import { QuickAddProvider } from './quickAdd';
 
 // Routeur à « hash » : fonctionne sur tout hébergement statique et hors ligne, sans configuration serveur.
 const router = createHashRouter([
   {
-    element: <Shell />,
+    element: <QuickAddProvider><Shell /></QuickAddProvider>,
     children: [
       { path: '/', element: <TodayPage /> },
+      { path: '/habitudes', element: <HabitsPage /> },
+      { path: '/habitudes/:id', element: <HabitDetail /> },
+      { path: '/taches', element: <TasksPage /> },
       { path: '/reglages', element: <SettingsPage /> },
       { path: '/corbeille', element: <TrashPage /> },
       { path: '/plus', element: <MorePage /> },

@@ -136,3 +136,32 @@ describe('unicité réelle IndexedDB (§4.3)', () => {
     expect((again as { row: { id: string } }).row.id).not.toBe(id);
   });
 });
+
+describe('étape 2 : saisies d\'habitude et ordre', () => {
+  it('setHabitLog : quantité mise à jour sur la même ligne, jour off, retrait hors corbeille', async () => {
+    const h = await repo.create('habits', habitIn({ target: { kind: 'quantity', amount: 8, unit: 'verres' } }));
+    const a = await repo.setHabitLog(h.id, '2027-01-02', { value: 3, status: 'done' });
+    const b = await repo.setHabitLog(h.id, '2027-01-02', { value: 8, status: 'done' });
+    expect([b.id, b.value]).toEqual([a.id, 8]);
+    const off = await repo.setHabitLog(h.id, '2027-01-02', { value: 0, status: 'skipped' });
+    expect(off.status).toBe('skipped');
+    const cleared = await repo.setHabitLog(h.id, '2027-01-02', null);
+    expect(cleared.deletedAt).not.toBeNull();
+    expect(cleared.deletionId).toBeNull();
+    expect(await repo.listTrash()).toEqual([]);
+    expect(await db.rows('habitLogs').count()).toBe(1);
+  });
+  it('setHabitLog refuse une valeur négative ou une habitude inexistante', async () => {
+    const h = await repo.create('habits', habitIn());
+    await expect(repo.setHabitLog(h.id, '2027-01-02', { value: -1, status: 'done' })).rejects.toBeInstanceOf(ValidationFailed);
+    await expect(repo.setHabitLog(crypto.randomUUID(), '2027-01-02', { value: 1, status: 'done' })).rejects.toBeInstanceOf(BrokenReference);
+  });
+  it('reorder applique l\'ordre donné en une seule modification', async () => {
+    const x = await repo.create('habits', habitIn({ title: 'X', order: 0 }));
+    const y = await repo.create('habits', habitIn({ title: 'Y', order: 1 }));
+    const before = (await getSettings(db)).backup.changesSinceConfirmed;
+    await repo.reorder('habits', [y.id, x.id]);
+    expect([(await repo.get('habits', y.id))!.order, (await repo.get('habits', x.id))!.order]).toEqual([0, 1]);
+    expect((await getSettings(db)).backup.changesSinceConfirmed).toBe(before + 1);
+  });
+});

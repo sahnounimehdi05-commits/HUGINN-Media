@@ -207,19 +207,46 @@ export class Repo {
     });
   }
 
-  /** HabitLog : cocher/décocher bascule la MÊME ligne (décocher n'est pas une suppression visible, §4.3). */
-  async toggleHabitLog(habitId: string, date: string, value = 1): Promise<Row> {
+  /**
+   * HabitLog : une seule ligne par [habitId+date], toujours réutilisée (§4.3).
+   * `null` retire la saisie : la ligne est marquée supprimée SANS passer par la corbeille (ce n'est pas une suppression visible).
+   */
+  async setHabitLog(habitId: string, date: string, entry: { value: number; status: 'done' | 'skipped'; note?: string } | null): Promise<Row> {
     return this.db.transaction('rw', this.allTables(), async () => {
       const at = this.nowIso();
       const ex = await this.db.rows('habitLogs').where('[habitId+date]').equals([habitId, date]).first();
       let rec: Row;
-      if (!ex) rec = validate('habitLogs', { id: newId(), createdAt: at, updatedAt: at, deletedAt: null, deletionId: null, habitId, date, value, status: 'done' });
-      else if (ex.deletedAt) rec = validate('habitLogs', { ...ex, deletedAt: null, deletionId: null, value, status: 'done', updatedAt: at });
-      else rec = validate('habitLogs', { ...ex, deletedAt: at, deletionId: null, updatedAt: at });
+      if (!entry) {
+        if (!ex || ex.deletedAt) return ex ?? (undefined as unknown as Row);
+        rec = validate('habitLogs', { ...ex, deletedAt: at, deletionId: null, updatedAt: at });
+      } else if (!ex) {
+        rec = validate('habitLogs', { id: newId(), createdAt: at, updatedAt: at, deletedAt: null, deletionId: null, habitId, date, ...entry });
+      } else {
+        rec = validate('habitLogs', { ...ex, ...entry, deletedAt: null, deletionId: null, updatedAt: at });
+      }
       await this.checkRefs('habitLogs', rec);
       await this.db.rows('habitLogs').put(rec);
       await this.countChange();
       return rec;
+    });
+  }
+
+  /** Cocher / décocher une habitude oui-non. */
+  async toggleHabitLog(habitId: string, date: string, value = 1): Promise<Row> {
+    const ex = await this.db.rows('habitLogs').where('[habitId+date]').equals([habitId, date]).first();
+    const active = ex && !ex.deletedAt && ex.status === 'done';
+    return this.setHabitLog(habitId, date, active ? null : { value, status: 'done' });
+  }
+
+  /** Réordonne les éléments d'une table (champ `order`) en une transaction, sans compter N modifications. */
+  async reorder(table: TableName, ids: string[]): Promise<void> {
+    await this.db.transaction('rw', this.allTables(), async () => {
+      const at = this.nowIso();
+      for (const [i, id] of ids.entries()) {
+        const r = await this.db.rows(table).get(id);
+        if (r && r.order !== i) await this.db.rows(table).put(validate(table, { ...r, order: i, updatedAt: at }));
+      }
+      await this.countChange();
     });
   }
 }

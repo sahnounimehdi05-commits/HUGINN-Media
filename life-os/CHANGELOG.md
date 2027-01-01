@@ -2,6 +2,34 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation : 0.x pendant le MVP.
 
+## [0.2.0] — 2027-01-01 — Étape 2 « Habitudes + Aujourd'hui »
+
+### Ajouté
+- **Habitudes** :
+  - créer, modifier, réordonner, archiver ou réactiver, mettre à la corbeille ;
+  - fréquence quotidienne, jours précis, X par semaine ou X par mois ;
+  - objectif oui/non ou en quantité ;
+  - un changement de fréquence crée une version datée, et les jours passés gardent l'ancienne règle.
+- **Détail d'une habitude** :
+  - régularité sur 30 jours, total, série et meilleure série ;
+  - plante à 5 stades, qui ne régresse jamais ;
+  - grille modifiable des 12 dernières semaines (fait, repos, vide) ;
+  - historique des fréquences ; journée au repos.
+- **Aujourd'hui** :
+  - progression en mots (« 2 habitudes sur 3 ») avec anneau, ruban de la semaine ;
+  - habitudes cochables ou avec compteur ;
+  - tâches du jour avec ajout rapide ;
+  - « Reste d'hier et d'avant » : jamais déplacé en silence.
+- **Tâches** :
+  - priorité, date prévue, échéance, créneau horaire, sous-tâches, domaine ;
+  - report en un geste (aujourd'hui, demain, +1 semaine), abandon avec trace ;
+  - corbeille avec confirmation ;
+  - page « Tâches » regroupée.
+- **Bouton « + » global** (raccourci « n » sur ordinateur).
+- Tests :
+  - 106 tests unitaires : état du jour, plante, tâches du jour, fréquences, saisies sur IndexedDB ;
+  - 34 tests de bout en bout, dont le passage de minuit avec une horloge simulée.
+
 ## [0.1.0] — 2027-01-01 — Étape 1 « Fondations »
 
 ### Ajouté

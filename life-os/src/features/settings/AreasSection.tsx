@@ -7,14 +7,9 @@ import { Button } from '../../ui/Button';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { Field, Select, TextInput } from '../../ui/Field';
 import { Section } from '../../ui/Layout';
+import { COLORS, swatch } from '../../ui/icons';
 
-export const COLORS: { value: string; label: string; swatch: string }[] = [
-  { value: 'sage', label: 'Sauge', swatch: '#8FA382' }, { value: 'olive', label: 'Olive', swatch: '#9C9A6A' },
-  { value: 'sand', label: 'Sable', swatch: '#CDB791' }, { value: 'clay', label: 'Argile', swatch: '#C08A76' },
-  { value: 'lavender', label: 'Lavande', swatch: '#A39BB8' }, { value: 'mist', label: 'Brume', swatch: '#93A9AE' },
-  { value: 'rose', label: 'Rose', swatch: '#C69A9E' }, { value: 'ochre', label: 'Ocre', swatch: '#C49A52' },
-];
-const swatch = (v: unknown) => COLORS.find(c => c.value === v)?.swatch ?? '#ccc';
+
 
 /** Domaines de vie : les seules données utilisateur créables à l'étape 1. */
 export function AreasSection() {
@@ -74,7 +69,7 @@ export function AreasSection() {
         <Field label="Couleur">
           {id => <Select id={id} value={color} onChange={e => setColor(e.target.value)}>{COLORS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</Select>}
         </Field>
-        <Button type="submit" disabled={!name.trim()}>Ajouter</Button>
+        <Button type="submit" disabled={!name.trim()}>Ajouter le domaine</Button>
       </form>
       <ConfirmDialog
         open={!!deleting} onOpenChange={o => { if (!o) setDeleting(null); }}

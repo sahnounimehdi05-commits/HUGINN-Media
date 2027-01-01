@@ -3,6 +3,8 @@ import { cx } from '../ui/cx';
 import { MAIN_NAV, MOBILE_NAV, SYSTEM_NAV, type NavItem } from './nav';
 import { Button } from '../ui/Button';
 import { usePwa } from './pwa';
+import { Plus } from 'lucide-react';
+import { useQuickAdd } from './quickAdd';
 
 function SideLink({ item }: { item: NavItem }) {
   const Icon = item.icon;
@@ -44,11 +46,13 @@ function BottomLink({ item }: { item: NavItem }) {
 
 export function Shell() {
   const pwa = usePwa();
+  const quick = useQuickAdd();
   return (
     <div className="min-h-dvh md:flex">
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2">Aller au contenu</a>
       <nav aria-label="Navigation principale" className="hidden md:sticky md:top-0 md:flex md:h-dvh md:w-64 md:shrink-0 md:flex-col md:gap-1 md:border-r md:border-line md:px-4 md:py-8">
         <p className="mb-6 px-4 font-serif text-[22px]">LIFE OS</p>
+        <Button variant="primary" className="mb-4 justify-start" onClick={() => quick.open()} aria-keyshortcuts="n"><Plus size={18} aria-hidden />Ajouter</Button>
         {MAIN_NAV.map(i => <SideLink key={i.to} item={i} />)}
         <div className="mt-auto space-y-1">{SYSTEM_NAV.map(i => <SideLink key={i.to} item={i} />)}</div>
       </nav>
@@ -63,6 +67,9 @@ export function Shell() {
           <Outlet />
         </main>
       </div>
+      <button type="button" aria-label="Ajouter" onClick={() => quick.open()}
+        className="fixed right-5 z-30 grid size-14 cursor-pointer place-items-center rounded-full bg-sage text-on-sage shadow-float md:hidden"
+        style={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' }}><Plus size={24} aria-hidden /></button>
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {MOBILE_NAV.map(i => <BottomLink key={i.to} item={i} />)}
       </nav>

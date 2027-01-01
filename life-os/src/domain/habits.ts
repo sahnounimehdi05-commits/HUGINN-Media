@@ -78,3 +78,24 @@ export function habitStats(h: HabitRule, logs: LogsByDate, today: LocalDate, wee
   const total = Object.entries(logs).filter(([d, l]) => d >= h.startDate && d <= today && isAchieved(h.target, l)).length;
   return { segments, rate, streak, bestStreak, total };
 }
+
+/**
+ * Nouvelle fréquence à partir de `from` (§4.8) : les versions antérieures sont gardées telles quelles,
+ * celles qui commençaient à `from` ou après sont remplacées.
+ */
+export function withScheduleChange(schedule: ScheduleVersion[], from: LocalDate, frequency: Frequency): ScheduleVersion[] {
+  const kept = [...schedule].sort((a, b) => (a.from < b.from ? -1 : 1)).filter(v => v.from < from);
+  const last = kept.at(-1);
+  if (last && JSON.stringify(last.frequency) === JSON.stringify(frequency)) return kept;
+  return [...kept, { from, frequency }];
+}
+
+export function describeFrequency(f: Frequency): string {
+  const DAYS = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+  switch (f.type) {
+    case 'daily': return 'Tous les jours';
+    case 'weekdays': return [...f.days].sort().map(d => DAYS[d - 1]).join(', ');
+    case 'perWeek': return `${f.count} fois par semaine`;
+    case 'perMonth': return `${f.count} fois par mois`;
+  }
+}

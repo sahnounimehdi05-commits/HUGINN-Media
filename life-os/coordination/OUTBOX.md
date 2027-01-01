@@ -200,3 +200,38 @@ Validation explicite de la v3 par l'utilisateur, après une 3e revue de ChatGPT 
 ### Prochaine étape
 
 Démonstration et **validation de l'étape 1 par l'utilisateur**, puis étape 2 « Habitudes + Aujourd'hui ». Rien n'est commencé sur l'étape 2.
+
+---
+
+## 2027-01-01 — Claude Code — Étape 2 « Habitudes + Aujourd'hui » livrée (v0.2.0)
+
+**Décision de l'utilisateur :** « fais tout, n'attends pas mon approbation ». Les étapes 2 à 6 s'enchaînent sans pause de validation. Chaque étape est testée, consignée ici et poussée.
+
+### Livré
+- Domaine `src/domain/daily.ts` :
+  - état du jour d'une habitude (fait, partiel, repos, à faire, pas prévu, inactive) ;
+  - progression en mots ; plante à 5 stades (seuils 0 / 1 / 10 / 30 / 75 jours réussis) ;
+  - répartition des tâches (aujourd'hui, « Reste d'hier », en retard) ; report.
+- Dans `habits.ts` : `withScheduleChange`, qui crée une version datée et remplace celle du même jour, et `describeFrequency`.
+- Dépôt :
+  - `setHabitLog` : quantité, jour off, retrait hors corbeille, toujours sur la même ligne (§4.3) ;
+  - `reorder` : une seule modification comptée.
+- Écrans :
+  - Habitudes (liste, détail, grille modifiable, fréquences successives) ;
+  - Tâches ;
+  - Aujourd'hui (anneau, ruban de la semaine, habitudes, tâches, « Reste d'hier ») ;
+  - bouton « + » global et raccourci « n ».
+- Choix fait sans arbitrage : une page « Tâches » a été ajoutée à la navigation. Sans elle, les tâches sans date n'avaient pas d'endroit où apparaître.
+
+### Tests réellement exécutés
+- `npm test` : **106/106**, dont 20 nouveaux tests de domaine et 3 nouveaux tests sur IndexedDB.
+- `npm run e2e` : **34/34**, ordinateur et mobile. Les nouveaux tests couvrent :
+  - habitude oui/non, quantité, journée au repos ;
+  - changement de fréquence, archivage ;
+  - tâches (ajout, cochage, « Reste d'hier », report, corbeille confirmée) ;
+  - bouton « + » et raccourci ;
+  - **passage de minuit** avec horloge simulée : la date change et la tâche passe dans « Reste d'hier » sans modification de données.
+- `npm run typecheck` et `npm run build` : OK.
+
+### Non résolu
+- L'icône par défaut « pousse » est utilisée tant que l'utilisateur n'en choisit pas d'autre.

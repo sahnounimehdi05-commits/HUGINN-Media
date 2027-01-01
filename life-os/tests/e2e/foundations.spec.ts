@@ -18,7 +18,7 @@ const asFile = (name: string, text: string) => ({ name, mimeType: 'application/j
 const gotoSettings = async (page: Page) => { await page.goto('./#/reglages'); await expect(page.getByRole('heading', { level: 1, name: 'Réglages' })).toBeVisible(); };
 async function addArea(page: Page, name: string) {
   await page.getByLabel('Nouveau domaine').fill(name);
-  await page.getByRole('button', { name: 'Ajouter' }).click();
+  await page.getByRole('button', { name: 'Ajouter le domaine' }).click();
   await expect(page.getByRole('list', { name: 'Tes domaines' }).getByText(name, { exact: true })).toBeVisible();
 }
 
@@ -27,7 +27,7 @@ test('accueil : date, aucune requête externe, aucune erreur, polices auto-hébe
   const errors = trackErrors(page);
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bon(jour|soir)$/);
-  await expect(page.getByText('Ta journée s\'affichera ici')).toBeVisible();
+  await expect(page.getByText('Aucune habitude pour l\'instant.')).toBeVisible();
   const fonts = await page.evaluate(async () => { await document.fonts.ready; return { serif: document.fonts.check('32px Fraunces', 'Bonjour'), sans: document.fonts.check('16px Figtree', 'Bonjour'), h1: getComputedStyle(document.querySelector('h1')!).fontFamily }; });
   expect(fonts.serif && fonts.sans).toBe(true);
   expect(fonts.h1).toContain('Fraunces');
@@ -39,9 +39,9 @@ test('accueil : date, aucune requête externe, aucune erreur, polices auto-hébe
 
 test('modules à venir : affichés mais non cliquables', async ({ page, isMobile }) => {
   await page.goto(isMobile ? './#/plus' : './');
-  const habits = page.locator('[aria-disabled="true"]', { hasText: 'Habitudes' }).filter({ visible: true }).first();
-  await expect(habits).toBeVisible();
-  expect(await habits.evaluate(el => el.tagName)).toBe('SPAN');
+  const goals = page.locator('[aria-disabled="true"]', { hasText: 'Objectifs' }).filter({ visible: true }).first();
+  await expect(goals).toBeVisible();
+  expect(await goals.evaluate(el => el.tagName)).toBe('SPAN');
 });
 
 test('réglages et domaines persistent après rechargement ; doublon refusé', async ({ page }) => {
@@ -51,7 +51,7 @@ test('réglages et domaines persistent après rechargement ; doublon refusé', a
   await page.getByLabel('Thème').selectOption('soir');
   await addArea(page, 'Études — DCG');
   await page.getByLabel('Nouveau domaine').fill('études — dcg');
-  await page.getByRole('button', { name: 'Ajouter' }).click();
+  await page.getByRole('button', { name: 'Ajouter le domaine' }).click();
   await expect(page.getByText(/existe déjà/)).toBeVisible();
   await page.reload();
   await expect(page.getByLabel('Prénom (facultatif)')).toHaveValue('Camille');
