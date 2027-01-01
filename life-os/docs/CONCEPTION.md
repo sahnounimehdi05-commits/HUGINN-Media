@@ -1,7 +1,7 @@
 # LIFE OS — Dossier de conception
 
 > **Version 3**, 21 décembre 2026. Révision après la **seconde** revue de ChatGPT (`coordination/INBOX.md`).
-> **Statut : proposition à valider.** Aucune ligne de code applicatif n'a été écrite.
+> **Statut : VALIDÉE par l'utilisateur le 01/01/2027** (réponse « validé » aux propositions du §12). Le développement de l'étape 1 commence sur cette base.
 > Les points revus en v2 sont marqués **[v2]**, ceux revus en v3 **[v3]**. Le journal des changements se trouve à la fin (§13).
 
 ---
@@ -891,19 +891,25 @@ Chacune a fait échouer au moins un contrôle.
 
 ---
 
-## 12. Décisions attendues de l'utilisateur
+## 12. Décisions de l'utilisateur **[validées le 01/01/2027]**
 
-1. **Vite au lieu de Next.js**, pas de Recharts dans le MVP.
-2. **Fusion Dashboard + Today** en « Aujourd'hui ».
-3. **Santé minimale dans le MVP** (§7.1), à la demande de la revue ChatGPT. Projects et Insights après le MVP.
-3 bis. **[v3] DCG :** valider la façon de l'intégrer (§7.3). Une UE = une « étape d'examen » de l'objectif « Obtenir le DCG », avec ses tentatives par session, plus `Event.milestoneId`. Pas de module dédié, pas de liste d'UE pré-remplie.
-3 ter. **[v3] Sauvegarde :** accepter la question « As-tu bien enregistré le fichier ? » après chaque export (§5.2). Cela fait une action de plus, mais l'indicateur devient honnête.
-3 quater. **[v3] Série d'habitude :** accepter une série « stricte mais secondaire », avec régularité et total mis en avant (§4.8), plutôt qu'un système de jokers dès le MVP.
-4. **Un appareil principal** dans le MVP. Lequel : téléphone (iPhone ?) ou ordinateur ? La réponse change la priorité des tests.
-5. **`dayStartHour` par défaut** : 0 (minuit, proposé) ou une autre heure ?
-6. **Dépôt dédié** : décision reportée, comme demandé.
-7. **Tutoiement** (proposé) ou vouvoiement.
-8. Palette et typographie de l'aperçu.
+L'utilisateur a répondu « validé » aux propositions de la v3. Sont donc retenus :
+
+1. **Vite + React Router** au lieu de Next.js ; pas de Recharts dans le MVP.
+2. **Fusion Dashboard + Today** en une page d'accueil « Aujourd'hui ».
+3. **Santé minimale dans le MVP** (§7.1) ; Projects et Insights après le MVP.
+   - 3 bis. **DCG :** une UE = une étape d'examen avec ses tentatives (§7.3).
+   - 3 ter. **Sauvegarde :** question « As-tu bien enregistré le fichier ? » après chaque export (§5.2).
+   - 3 quater. **Série d'habitude** stricte mais secondaire, sans jokers dans le MVP (§4.8).
+4. **Un appareil principal, sans synchronisation.** *Non précisé par l'utilisateur* (aucune proposition n'avait été faite). Par défaut : conception mobile d'abord, tests automatisés sur les formats téléphone et ordinateur. À confirmer quand cela changera une priorité.
+5. **`dayStartHour` = 0** (minuit) par défaut, réglable de 0 à 6.
+6. **Dépôt dédié :** toujours reporté. Le code vit dans `life-os/`, sur la branche de travail, sans toucher au site HUGINN.
+7. **Tutoiement.**
+8. **Palette et typographie** de l'aperçu (§9).
+
+**Choix techniques faits en début d'étape 1** (détail dans `ARCHITECTURE.md`) :
+- TypeScript **5.9**, et non 7.x : la version 7 est trop récente pour un socle qui doit durer.
+- `@playwright/test` **1.63**, aligné sur le navigateur installé.
 
 ## 13. Journal des révisions
 
@@ -926,3 +932,4 @@ Chacune a fait échouer au moins un contrôle.
   - F. Fréquences d'habitudes formalisées : périodes, segments, cibles au prorata, jours off, changement de version, régularité, série (§4.8).
   - Contrôles : `rules.mjs` + 82 contrôles × 4 fuseaux ; contrôle des contrôles par erreurs volontaires ; couverture et limites explicitées (§11.2).
   - Documentation : exemples de voyage et effet sur le bilan (§6.5) ; données locales non chiffrées (§5.1) ; validation des événements (§6.4).
+- **Validation (01/01/2027)** : l'utilisateur valide la v3 (§12). Début de l'étape 1.
