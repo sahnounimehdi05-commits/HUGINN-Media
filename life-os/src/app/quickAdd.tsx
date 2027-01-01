@@ -3,16 +3,20 @@
  * Raccourci clavier « n » sur ordinateur (hors saisie de texte).
  */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { CheckSquare, Sprout, type LucideIcon } from 'lucide-react';
+import { CalendarDays, CheckSquare, Flag, Sprout, type LucideIcon } from 'lucide-react';
 import { Sheet } from '../ui/Dialog';
 import { TaskForm } from '../features/tasks/TaskForm';
 import { HabitForm } from '../features/habits/HabitForm';
+import { EventForm } from '../features/calendar/EventForm';
+import { GoalForm } from '../features/goals/GoalForm';
 
 export interface QuickAction { key: string; label: string; icon: LucideIcon; render: (close: () => void) => ReactNode }
 
 const BASE_ACTIONS: QuickAction[] = [
   { key: 'task', label: 'Une tâche', icon: CheckSquare, render: close => <TaskForm open onOpenChange={o => !o && close()} /> },
   { key: 'habit', label: 'Une habitude', icon: Sprout, render: close => <HabitForm open onOpenChange={o => !o && close()} /> },
+  { key: 'event', label: 'Un événement', icon: CalendarDays, render: close => <EventForm open onOpenChange={o => !o && close()} /> },
+  { key: 'goal', label: 'Un objectif', icon: Flag, render: close => <GoalForm open onOpenChange={o => !o && close()} /> },
 ];
 /** Les étapes suivantes ajoutent leurs actions ici (événement, journal, santé). */
 export const QUICK_ACTIONS: QuickAction[] = [...BASE_ACTIONS];

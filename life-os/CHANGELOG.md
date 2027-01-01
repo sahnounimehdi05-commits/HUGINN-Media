@@ -2,6 +2,38 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation : 0.x pendant le MVP.
 
+## [0.3.0] — 2027-01-01 — Étape 3 « Calendrier + Objectifs »
+
+### Ajouté
+- **Objectifs** :
+  - horizon, échéance, domaine, « pourquoi » ;
+  - progression par étapes, par une mesure (saisies ou poids) ou par estimation en % ;
+  - texte juste dans les deux sens (« 6 kg de chemin fait sur 18 », « Cible dépassée de 2 kg ») ; jamais « 0 % » sans mesure ;
+  - changement de cible, de point de départ ou de mode tracé dans l'historique, avec une raison ; unité verrouillée dès qu'il existe des mesures ;
+  - pause, reprise, clôture « atteint » ou « libéré » avec une note, réouverture ;
+  - l'atteinte de la cible est **proposée**, jamais appliquée automatiquement ;
+  - tâches et habitudes liées.
+- **Étapes d'examen (DCG)** :
+  - une UE porte ses tentatives : session, date, résultat, note sur barème ;
+  - statut dérivé : à préparer, épreuve prévue, à repasser, validée ;
+  - une tentative réussie propose de valider l'étape ;
+  - tâches rattachées à une étape.
+- **Calendrier** :
+  - vues jour, semaine et mois ; filtre par domaine ;
+  - événements en date civile, heure murale et fuseau ;
+  - fin avant début : « Se termine-t-il le lendemain ? » ;
+  - heure inexistante (passage à l'heure d'été) acceptée avec avertissement ;
+  - événements de plusieurs jours ;
+  - tâches datées avec créneau (« 23:30–00:30 (+1 j) ») ; échéances d'étapes.
+- **Aujourd'hui** :
+  - « Échéances » : étapes des objectifs actifs dans les 30 jours, retards compris ;
+  - « À venir » : prochains événements, par instant réel ;
+  - 3 objectifs actifs.
+- Bouton « + » : « Un événement » et « Un objectif ».
+- Tests :
+  - 117 tests unitaires ;
+  - 56 tests de bout en bout, dont l'absence de défilement horizontal sur chaque écran.
+
 ## [0.2.0] — 2027-01-01 — Étape 2 « Habitudes + Aujourd'hui »
 
 ### Ajouté

@@ -235,3 +235,33 @@ Démonstration et **validation de l'étape 1 par l'utilisateur**, puis étape 2 
 
 ### Non résolu
 - L'icône par défaut « pousse » est utilisée tant que l'utilisateur n'en choisit pas d'autre.
+
+---
+
+## 2027-01-01 — Claude Code — Étape 3 « Calendrier + Objectifs » livrée (v0.3.0)
+
+### Livré
+- Domaine :
+  - `goals.ts` : `goalProgress` (3 modes), `metricText` dans les deux sens, `latestValue`, `examStatus` dérivé, `upcomingDeadlines`, `inDaysText` ;
+  - `calendar.ts` : instants pour classer (heure ambiguë → 1re occurrence ; inexistante → décalée du saut), `upcoming` par instant réel, `monthGrid`, `occursOn` sur plusieurs jours, `blockEnd`.
+- Écrans :
+  - Objectifs (liste et fiche) : étapes et UE avec tentatives, mesures, révisions, clôture atteint ou libéré ;
+  - Calendrier : jour, semaine, mois, filtre par domaine ;
+  - formulaire d'événement : fuseau, « le lendemain ? », avertissement d'heure inexistante ;
+  - sections d'Aujourd'hui : Échéances, À venir, Objectifs.
+- DCG : modélisé comme prévu en v3 (Milestone `kind:'exam'` + `attempts[]`). Rien n'est validé automatiquement : une réussite **propose** de valider.
+
+### Tests réellement exécutés
+- `npm test` : **117/117**, dont 11 nouveaux sur la progression des objectifs, les examens, les échéances et le calendrier (DST Paris, multi-fuseaux).
+- `npm run e2e` : **56/56**, ordinateur et mobile. Les nouveaux tests couvrent :
+  - le parcours DCG complet ;
+  - un objectif qui descend, avec révision et clôture « libéré » ;
+  - les événements (lendemain, vues, À venir, corbeille) ;
+  - une heure inexistante et un fuseau invalide ;
+  - un créneau qui passe minuit ;
+  - l'absence de défilement horizontal sur les 10 écrans.
+- `typecheck` et `build` : OK. Captures ordinateur et mobile vérifiées.
+
+### Non résolu
+- Objectif mesurable sur le poids : la source existe, mais la saisie du poids arrive à l'étape 4 (Santé).
+- Récurrence des événements : hors MVP, comme prévu.

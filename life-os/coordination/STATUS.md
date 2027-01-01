@@ -2,9 +2,9 @@
 
 - **Canal :** opérationnel. Claude Code lit INBOX/STATUS et écrit dans OUTBOX/STATUS.
 - **Branche :** `claude/life-os-design-4ed6bz`
-- **Étape actuelle :** étape 2 livrée (v0.2.0) ; **étape 3 « Calendrier + Objectifs » en cours** (enchaînement sans pause demandé par l'utilisateur)
+- **Étape actuelle :** étape 3 livrée (v0.3.0) ; **étape 4 « Santé + Journal » en cours**
 - **Demandes INBOX :** 1re revue traitée (v2) ; 2de revue traitée (v3). Aucune demande ouverte.
-- **Développement applicatif :** étapes 1 et 2 livrées et testées (106 unitaires, 34 e2e) ; aucun déploiement
+- **Développement applicatif :** étapes 1 à 3 livrées et testées (117 unitaires, 56 e2e) ; aucun déploiement
 - **Dernière mise à jour :** 2027-01-01 (Claude Code)
 
 ## Prochaine action

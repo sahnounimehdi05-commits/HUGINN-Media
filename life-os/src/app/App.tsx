@@ -1,3 +1,6 @@
+import { CalendarPage } from '../features/calendar/CalendarPage';
+import { GoalDetail } from '../features/goals/GoalDetail';
+import { GoalsPage } from '../features/goals/GoalsPage';
 import { createHashRouter, RouterProvider } from 'react-router';
 import { DataProvider } from './data';
 import { useSettings } from './hooks';
@@ -24,6 +27,9 @@ const router = createHashRouter([
       { path: '/habitudes', element: <HabitsPage /> },
       { path: '/habitudes/:id', element: <HabitDetail /> },
       { path: '/taches', element: <TasksPage /> },
+      { path: '/calendrier', element: <CalendarPage /> },
+      { path: '/objectifs', element: <GoalsPage /> },
+      { path: '/objectifs/:id', element: <GoalDetail /> },
       { path: '/reglages', element: <SettingsPage /> },
       { path: '/corbeille', element: <TrashPage /> },
       { path: '/plus', element: <MorePage /> },

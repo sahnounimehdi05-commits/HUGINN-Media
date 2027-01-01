@@ -8,10 +8,10 @@ export interface NavItem { label: string; to: string; icon: LucideIcon; ready: b
 
 export const MAIN_NAV: NavItem[] = [
   { label: 'Aujourd\'hui', to: '/', icon: House, ready: true },
-  { label: 'Calendrier', to: '/calendrier', icon: CalendarDays, ready: false, stage: 3 },
+  { label: 'Calendrier', to: '/calendrier', icon: CalendarDays, ready: true },
   { label: 'Habitudes', to: '/habitudes', icon: Sprout, ready: true },
   { label: 'Tâches', to: '/taches', icon: CheckSquare, ready: true },
-  { label: 'Objectifs', to: '/objectifs', icon: Flag, ready: false, stage: 3 },
+  { label: 'Objectifs', to: '/objectifs', icon: Flag, ready: true },
   { label: 'Santé', to: '/sante', icon: HeartPulse, ready: false, stage: 4 },
   { label: 'Journal', to: '/journal', icon: BookOpen, ready: false, stage: 4 },
   { label: 'Bilan', to: '/bilan', icon: RotateCcw, ready: false, stage: 5 },

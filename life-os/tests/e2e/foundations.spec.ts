@@ -39,7 +39,7 @@ test('accueil : date, aucune requête externe, aucune erreur, polices auto-hébe
 
 test('modules à venir : affichés mais non cliquables', async ({ page, isMobile }) => {
   await page.goto(isMobile ? './#/plus' : './');
-  const goals = page.locator('[aria-disabled="true"]', { hasText: 'Objectifs' }).filter({ visible: true }).first();
+  const goals = page.locator('[aria-disabled="true"]', { hasText: 'Santé' }).filter({ visible: true }).first();
   await expect(goals).toBeVisible();
   expect(await goals.evaluate(el => el.tagName)).toBe('SPAN');
 });
@@ -139,7 +139,7 @@ test('hors ligne : l\'app se recharge sans réseau et garde les données', async
   await context.setOffline(false);
 });
 
-for (const route of ['', '#/reglages', '#/corbeille', '#/plus']) {
+for (const route of ['', '#/reglages', '#/corbeille', '#/plus', '#/habitudes', '#/taches', '#/objectifs', '#/calendrier', '#/calendrier?vue=mois', '#/calendrier?vue=jour']) {
   test(`pas de défilement horizontal : /${route}`, async ({ page }) => {
     await page.goto('./' + route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

@@ -7,8 +7,8 @@ Détail de chaque étape : [`CONCEPTION.md`](CONCEPTION.md) §11.1. Chaque étap
 | 0. Conception | CONCEPTION v3 + 82 contrôles de règles | ✅ Validée le 01/01/2027 |
 | 1. Fondations | Projet, design system, navigation, Dexie, schémas, intégrité, migrations, sauvegardes complètes, corbeille, réglages, PWA | ✅ Livrée (v0.1.0) |
 | 2. Habitudes + Aujourd'hui | Habitudes et fréquences, accueil du jour, tâches, ajout rapide, passage de minuit | ✅ Livrée (v0.2.0) |
-| 3. Calendrier + Objectifs | Vues, événements, blocs horaires ; objectifs, étapes et examens (DCG), « Échéances » | ⏳ En cours |
-| 4. Santé + Journal | Poids, sommeil, activité ; journal et recherche | — |
+| 3. Calendrier + Objectifs | Vues, événements, blocs horaires ; objectifs, étapes et examens (DCG), « Échéances » | ✅ Livrée (v0.3.0) |
+| 4. Santé + Journal | Poids, sommeil, activité ; journal et recherche | ⏳ En cours |
 | 5. Bilan hebdo + IA copier-coller | Bilan en 8 étapes, « Préparer pour Claude » | — |
 | 6. Validation v1.0 | Accessibilité, performances, checklist iPhone complète | — |
 | 7+. Après MVP | Projets, Insights, récurrence, import .ics, synchronisation… | Selon l'usage |

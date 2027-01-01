@@ -4,7 +4,7 @@ import type { LifeOsDB } from '../db';
 import { systemClock, type Clock } from '../clock';
 import { EXPORT_TABLES, canonicalize, sha256Hex, type ExportData } from './canonical';
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 export const EXPORT_FORMAT = 'life-os-export';
 
 export interface ExportFile {
